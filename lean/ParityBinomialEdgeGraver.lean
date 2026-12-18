@@ -4,8 +4,8 @@
     Resolution of the Badiane-Burke-Skoldberg Conjecture
   Author: Lluis Eriksson (2026)
 
-  Zero external dependencies (Init-only), zero sorry/admit/native_decide,
-  -DwarningAsError=true, axioms subset of {propext, Quot.sound}.
+  Pure-Init Lean 4.36.0 formalization (-DwarningAsError=true),
+  standard axioms subset of {propext, Quot.sound}.
 -/
 
 namespace ParityBinomialEdgeGraver
