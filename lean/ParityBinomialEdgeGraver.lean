@@ -369,18 +369,18 @@ theorem negative_cycle_no_consistent_labeling (s : List Bool)
 
 
 -- ============================================================================
--- Section 3: Universal {1, 2, 4}-Weight Dominance Theorem (Theorem 2, Part B)
+-- Section 3: Universal {1, 2, 3}-Weight Dominance Theorem (Theorem 2, Part B)
 -- ============================================================================
 
 /-- Role of each vertex relative to a target minimal-path binomial u - v in S(I_{G,sigma}). -/
 inductive VertexRole where
   | endpoint  -- weight 2 on u-letter, weight 1 on v-letter
-  | interior  -- weight 1 on t_k (present in both u, v), weight 4 on opposite letter t_bar_k
+  | interior  -- weight 1 on t_k (present in both u, v), weight 3 on opposite letter t_bar_k
   | exterior  -- weight 1 on both x_k and y_k
 
 /-- Local vertex data: (role, a_good, a_bad, b_good, b_bad) where for each vertex:
     - endpoint: good = u-letter (wt 2), bad = v-letter (wt 1)
-    - interior: good = t_k (wt 1), bad = t_bar_k (wt 4)
+    - interior: good = t_k (wt 1), bad = t_bar_k (wt 3)
     - exterior: good = x_k (wt 1), bad = y_k (wt 1) -/
 structure VertexPair where
   role : VertexRole
@@ -392,18 +392,28 @@ structure VertexPair where
 def weightA (vp : VertexPair) : Nat :=
   match vp.role with
   | .endpoint => 2 * vp.aGood + 1 * vp.aBad
-  | .interior => 1 * vp.aGood + 4 * vp.aBad
+  | .interior => 1 * vp.aGood + 3 * vp.aBad
   | .exterior => 1 * vp.aGood + 1 * vp.aBad
 
 def weightB (vp : VertexPair) : Nat :=
   match vp.role with
   | .endpoint => 2 * vp.bGood + 1 * vp.bBad
-  | .interior => 1 * vp.bGood + 4 * vp.bBad
+  | .interior => 1 * vp.bGood + 3 * vp.bBad
   | .exterior => 1 * vp.bGood + 1 * vp.bBad
 
 def endpointDeg (vp : VertexPair) : Nat :=
   match vp.role with
   | .endpoint => vp.aGood + vp.aBad
+  | _ => 0
+
+def interiorFlips (vp : VertexPair) : Nat :=
+  match vp.role with
+  | .interior => vp.bBad
+  | _ => 0
+
+def endpointFlips (vp : VertexPair) : Nat :=
+  match vp.role with
+  | .endpoint => if vp.aGood ≥ vp.bGood then vp.aGood - vp.bGood else vp.bGood - vp.aGood
   | _ => 0
 
 def totalWeightA : List VertexPair → Nat
@@ -418,6 +428,14 @@ def totalEndpointDeg : List VertexPair → Nat
   | [] => 0
   | vp :: rest => endpointDeg vp + totalEndpointDeg rest
 
+def totalInteriorFlips : List VertexPair → Nat
+  | [] => 0
+  | vp :: rest => interiorFlips vp + totalInteriorFlips rest
+
+def totalEndpointFlips : List VertexPair → Nat
+  | [] => 0
+  | vp :: rest => endpointFlips vp + totalEndpointFlips rest
+
 /-- Admissibility of a multidegree-equal pair (a, b) with a dividing u or v:
     (1) same vertex multidegree at every vertex;
     (2) at every interior vertex, a has aBad = 0 (only t_k divides u and v). -/
@@ -426,90 +444,78 @@ def ValidPair (xs : List VertexPair) : Prop :=
     vp.aGood + vp.aBad = vp.bGood + vp.bBad ∧
     (vp.role = .interior → vp.aBad = 0)
 
-def HasInteriorFlip (xs : List VertexPair) : Prop :=
-  ∃ vp ∈ xs, vp.role = .interior ∧ vp.bBad ≥ 1
-
-/-- Helper inequality: without any interior flip, weightB + endpointDeg >= weightA. -/
-private theorem weightB_plus_ep_ge_weightA (xs : List VertexPair) (hv : ValidPair xs) :
-    totalWeightB xs + totalEndpointDeg xs ≥ totalWeightA xs := by
+/-- Local bound: endpointFlips <= endpointDeg at every vertex. -/
+private theorem totalEndpointFlips_le_deg (xs : List VertexPair) (hv : ValidPair xs) :
+    totalEndpointFlips xs ≤ totalEndpointDeg xs := by
   induction xs with
-  | nil => simp [totalWeightA, totalWeightB, totalEndpointDeg]
+  | nil => simp [totalEndpointFlips, totalEndpointDeg]
   | cons vp rest ih =>
     have hv_vp := hv vp (List.Mem.head rest)
     have hdeg := hv_vp.1
-    have hv_rest : ValidPair rest := fun w hw => hv w (List.Mem.tail vp hw)
-    have hrec := ih hv_rest
-    simp only [totalWeightA, totalWeightB, totalEndpointDeg]
+    have hrec := ih (fun w hw => hv w (List.Mem.tail vp hw))
+    simp only [totalEndpointFlips, totalEndpointDeg]
     cases hrole : vp.role with
     | endpoint =>
-      simp only [weightA, weightB, endpointDeg, hrole]
-      omega
+      simp only [endpointFlips, endpointDeg, hrole]
+      split <;> omega
     | interior =>
-      have hab : vp.aBad = 0 := hv_vp.2 hrole
-      simp only [weightA, weightB, endpointDeg, hrole]
+      simp only [endpointFlips, endpointDeg, hrole]
       omega
     | exterior =>
-      simp only [weightA, weightB, endpointDeg, hrole]
+      simp only [endpointFlips, endpointDeg, hrole]
       omega
 
-/-- Stronger inequality when at least one interior vertex flips:
-    totalWeightB + totalEndpointDeg >= totalWeightA + 3. -/
-private theorem weightB_plus_ep_ge_weightA_plus_3 (xs : List VertexPair)
-    (hv : ValidPair xs) (hflip : HasInteriorFlip xs) :
-    totalWeightB xs + totalEndpointDeg xs ≥ totalWeightA xs + 3 := by
+/-- Exact lower bound on weight gain: totalWeightB + totalEndpointFlips >= totalWeightA + 2 * totalInteriorFlips. -/
+private theorem weightB_plus_epFlips_ge_weightA_plus_2r (xs : List VertexPair) (hv : ValidPair xs) :
+    totalWeightB xs + totalEndpointFlips xs ≥ totalWeightA xs + 2 * totalInteriorFlips xs := by
   induction xs with
-  | nil =>
-    rcases hflip with ⟨_, hmem, _⟩
-    cases hmem
+  | nil => simp [totalWeightA, totalWeightB, totalEndpointFlips, totalInteriorFlips]
   | cons vp rest ih =>
     have hv_vp := hv vp (List.Mem.head rest)
     have hdeg := hv_vp.1
-    have hv_rest : ValidPair rest := fun w hw => hv w (List.Mem.tail vp hw)
-    rcases hflip with ⟨w, hmem, hwrole, hwb⟩
-    cases hmem with
-    | head =>
-      have hab : vp.aBad = 0 := hv_vp.2 hwrole
-      have hrec := weightB_plus_ep_ge_weightA rest hv_rest
-      simp only [totalWeightA, totalWeightB, totalEndpointDeg,
-        weightA, weightB, endpointDeg, hwrole]
+    have hrec := ih (fun w hw => hv w (List.Mem.tail vp hw))
+    simp only [totalWeightA, totalWeightB, totalEndpointFlips, totalInteriorFlips]
+    cases hrole : vp.role with
+    | endpoint =>
+      simp only [weightA, weightB, endpointFlips, interiorFlips, hrole]
+      split <;> omega
+    | interior =>
+      have hab : vp.aBad = 0 := hv_vp.2 hrole
+      simp only [weightA, weightB, endpointFlips, interiorFlips, hrole]
       omega
-    | tail _ hmem_rest =>
-      have hrec := ih hv_rest ⟨w, hmem_rest, hwrole, hwb⟩
-      simp only [totalWeightA, totalWeightB, totalEndpointDeg]
-      cases hrole : vp.role with
-      | endpoint =>
-        simp only [weightA, weightB, endpointDeg, hrole]
-        omega
-      | interior =>
-        have hab : vp.aBad = 0 := hv_vp.2 hrole
-        simp only [weightA, weightB, endpointDeg, hrole]
-        omega
-      | exterior =>
-        simp only [weightA, weightB, endpointDeg, hrole]
-        omega
+    | exterior =>
+      simp only [weightA, weightB, endpointFlips, interiorFlips, hrole]
+      omega
 
-/-- Theorem 2b (All-n Universal {1,2,4}-Weight Dominance):
-    For ANY n, ANY valid monomial pair (a, b) with a dividing u or v (so totalEndpointDeg <= 2),
-    if b flips at least one interior vertex, then totalWeightB > totalWeightA (gap >= 1). -/
-theorem universal_weight_124_interior_flip_dominance (xs : List VertexPair)
-    (hv : ValidPair xs) (hep : totalEndpointDeg xs ≤ 2) (hflip : HasInteriorFlip xs) :
+/-- Theorem 2b (All-n Sharp Universal {1,2,3}-Weight Dominance with Parity):
+    For ANY n and ANY valid monomial pair (a, b) with a dividing u or v (totalEndpointDeg <= 2),
+    if totalInteriorFlips >= 1 and totalInteriorFlips + totalEndpointFlips is even (Theorem 1 parity),
+    then totalWeightB >= totalWeightA + 1. -/
+theorem universal_weight_123_interior_flip_dominance (xs : List VertexPair)
+    (hv : ValidPair xs)
+    (hep : totalEndpointDeg xs ≤ 2)
+    (hr : totalInteriorFlips xs ≥ 1)
+    (hpar : (totalInteriorFlips xs + totalEndpointFlips xs) % 2 = 0) :
     totalWeightB xs ≥ totalWeightA xs + 1 := by
-  have h3 := weightB_plus_ep_ge_weightA_plus_3 xs hv hflip
+  have hs_le : totalEndpointFlips xs ≤ 2 :=
+    Nat.le_trans (totalEndpointFlips_le_deg xs hv) hep
+  have hmain := weightB_plus_epFlips_ge_weightA_plus_2r xs hv
   omega
 
 /-- Theorem 2c (All-m): For any target minimal-path binomial u - v with |int(pi)| = m,
     w(u) = 4 + m > 2 + m = w(v). -/
-theorem universal_weight_124_endpoint_strict (m : Nat) :
+theorem universal_weight_123_endpoint_strict (m : Nat) :
     (4 + m) = (2 + m) + 2 ∧ 4 + m > 2 + m := by
   refine ⟨?_, ?_⟩
   · rw [Nat.add_comm 2 m, Nat.add_assoc, Nat.add_comm m (2 + 2)]
   · exact Nat.add_lt_add_right (Nat.lt_succ_of_lt (Nat.lt_succ_self 2)) m
 
-/-- Sharpness of weight 4: for weight 3 on t_bar_k, flipping 1 interior vertex (+2)
-    exactly cancels dropping 2 endpoint units (-2), yielding a zero gap (tie = 0). -/
-theorem weight_3_boundary_tie :
-    (1 * 1 + 1 * 1 + 3 * 1) = (2 * 1 + 2 * 1 + 1 * 1) := by
-  rfl
+/-- Sharpness of interior weight 3: at weight 2 on t_bar_k, a parity-admissible
+    1-interior / 1-endpoint flip (r = 1, s = 1, r + s = 2 even, realized by x_1 x_2 - y_1 y_2
+    on P_3) satisfies w(b) = w(a) = 3 (zero weight margin). -/
+theorem weight_2_parity_admissible_tie :
+    (1 + 1) % 2 = 0 ∧ (1 * 1 + 2 * 1) = (2 * 1 + 1 * 1) := by
+  exact ⟨rfl, rfl⟩
 
 
 -- ============================================================================
@@ -651,6 +657,113 @@ theorem odd_cycle_graver_formula (m : Nat) :
     rw [← Nat.mul_assoc, h2]
   rw [h2, h3] at h1
   exact h1
+
+/-- Odd tadpole L_{c, ell} six-part summation identity (all c >= 3, all ell >= 0):
+    Combining all six parts of Theorem 4(vi) yields the exact closed form
+    (ell + 5) * 2^{c+ell} + (2c - 5) * 2^c - 4 * 2^ell - 2(c + ell) + 4. -/
+theorem lollipop_six_part_sum_formula (c ell : Nat) (hc : c ≥ 3) :
+    2 * c * (2 ^ c - 1)
+    + pathGraverSum ell
+    + 2 ^ (c - 1) * tailCycleSum ell
+    + 2 ^ (c + 1) * (2 ^ ell - 1)
+    + (2 + 2 ^ c) * (2 ^ ell - 1)
+    + 8 * (2 ^ (c - 1) - 1) * (2 ^ ell - 1)
+    + 4 * 2 ^ ell + 2 * (c + ell)
+    = (ell + 5) * 2 ^ (c + ell) + (2 * c - 5) * 2 ^ c + 4 := by
+  obtain ⟨c', rfl⟩ : ∃ c', c = c' + 3 := ⟨c - 3, by omega⟩
+  have hA_pos : 2 ^ (c' + 2) ≥ 1 := Nat.one_le_two_pow
+  have h2c : 2 ^ (c' + 3) = 2 * 2 ^ (c' + 2) := by
+    show 2 ^ ((c' + 2) + 1) = 2 * 2 ^ (c' + 2); rw [Nat.pow_succ, Nat.mul_comm]
+  have h2cm1 : 2 ^ (c' + 3 - 1) = 2 ^ (c' + 2) := by
+    have : c' + 3 - 1 = c' + 2 := by omega
+    rw [this]
+  have h2cp1 : 2 ^ (c' + 3 + 1) = 4 * 2 ^ (c' + 2) := by
+    show 2 ^ ((c' + 2) + 2) = 4 * 2 ^ (c' + 2); rw [Nat.pow_add, Nat.mul_comm]
+  have h2cl : 2 ^ (c' + 3 + ell) = 2 * 2 ^ (c' + 2) * 2 ^ ell := by
+    rw [Nat.pow_add, h2c]
+  have hpath := pathGraverSum_closed ell
+  have h2l_pos : 2 ^ ell ≥ 1 := Nat.one_le_two_pow
+  rw [h2c, h2cm1, h2cp1, h2cl]
+  have hsub5 : 2 * (c' + 3) - 5 = 2 * c' + 1 := by omega
+  rw [hsub5]
+  generalize 2 ^ (c' + 2) = A at hA_pos ⊢
+  have hC : 2 * (c' + 3) * (2 * A - 1) + 2 * (c' + 3) = (2 * c' + 1) * (2 * A) + 10 * A := by
+    have h1 : 2 * (c' + 3) * (2 * A - 1) + 2 * (c' + 3) = 2 * (c' + 3) * (2 * A) := by
+      calc 2 * (c' + 3) * (2 * A - 1) + 2 * (c' + 3)
+          = 2 * (c' + 3) * (2 * A - 1) + 2 * (c' + 3) * 1 := by rw [Nat.mul_one]
+        _ = 2 * (c' + 3) * ((2 * A - 1) + 1) := by rw [← Nat.mul_add]
+        _ = 2 * (c' + 3) * (2 * A) := by congr 1; omega
+    have h2 : 2 * (c' + 3) * (2 * A) = ((2 * c' + 1) + 5) * (2 * A) := rfl
+    rw [h1, h2, Nat.add_mul]; omega
+  cases ell with
+  | zero =>
+    simp only [pathGraverSum, tailCycleSum, Nat.pow_zero, Nat.sub_self, Nat.mul_zero, Nat.add_zero]
+    rw [Nat.mul_one]
+    omega
+  | succ ell' =>
+    cases ell' with
+    | zero =>
+      simp only [pathGraverSum, geomSum2, tailCycleSum]
+      have h8 : 8 * (A - 1) * (2 ^ 1 - 1) + 8 = 8 * A := by
+        show 8 * (A - 1) * 1 + 8 = 8 * A; rw [Nat.mul_one]; omega
+      have hpow1 : 2 ^ 1 = 2 := rfl
+      have h2sub : 2 - 1 = 1 := rfl
+      rw [hpow1, h2sub] at h8 ⊢
+      omega
+    | succ k =>
+      have htail := tailCycleSum_closed k
+      have h2k3 : 2 ^ (k + 3) = 2 * 2 ^ (k + 2) := by
+        show 2 ^ ((k + 2) + 1) = 2 * 2 ^ (k + 2); rw [Nat.pow_succ, Nat.mul_comm]
+      rw [h2k3] at htail
+      have hB_eq : k + 1 + 1 = k + 2 := rfl
+      rw [hB_eq] at hpath h2l_pos ⊢
+      rw [htail]
+      generalize 2 ^ (k + 2) = B at hpath h2l_pos ⊢
+      -- Linearize all products of A, B, k in terms of M := A * B
+      have h4A : 4 * A * (B - 1) + 4 * A = 4 * (A * B) := by
+        calc 4 * A * (B - 1) + 4 * A
+            = 4 * A * (B - 1) + 4 * A * 1 := by rw [Nat.mul_one]
+          _ = 4 * A * ((B - 1) + 1) := by rw [← Nat.mul_add]
+          _ = 4 * A * B := by congr 1; omega
+          _ = 4 * (A * B) := by rw [Nat.mul_assoc]
+      have h2pA : (2 + 2 * A) * (B - 1) + (2 + 2 * A) = 2 * B + 2 * (A * B) := by
+        calc (2 + 2 * A) * (B - 1) + (2 + 2 * A)
+            = (2 + 2 * A) * (B - 1) + (2 + 2 * A) * 1 := by rw [Nat.mul_one]
+          _ = (2 + 2 * A) * ((B - 1) + 1) := by rw [← Nat.mul_add]
+          _ = (2 + 2 * A) * B := by congr 1; omega
+          _ = 2 * B + 2 * A * B := by rw [Nat.add_mul]
+          _ = 2 * B + 2 * (A * B) := by rw [Nat.mul_assoc]
+      have h8AB : 8 * (A - 1) * (B - 1) + 8 * A + 8 * B = 8 * (A * B) + 8 := by
+        have h1 : 8 * (A - 1) * (B - 1) + 8 * (A - 1) = 8 * (A - 1) * B := by
+          calc 8 * (A - 1) * (B - 1) + 8 * (A - 1)
+              = 8 * (A - 1) * (B - 1) + 8 * (A - 1) * 1 := by rw [Nat.mul_one]
+            _ = 8 * (A - 1) * ((B - 1) + 1) := by rw [← Nat.mul_add]
+            _ = 8 * (A - 1) * B := by congr 1; omega
+        have h2 : 8 * (A - 1) * B + 8 * B = 8 * (A * B) := by
+          calc 8 * (A - 1) * B + 8 * B
+              = (8 * (A - 1) + 8) * B := by rw [← Nat.add_mul]
+            _ = 8 * A * B := by congr 1; omega
+            _ = 8 * (A * B) := by rw [Nat.mul_assoc]
+        omega
+      have hAB_tail : A * (k * (2 * B) + 4) = 2 * (k * (A * B)) + 4 * A := by
+        rw [Nat.mul_add]
+        have h1 : A * (k * (2 * B)) = 2 * (k * (A * B)) := by
+          calc A * (k * (2 * B))
+              = A * (2 * (k * B)) := by congr 1; rw [← Nat.mul_assoc, Nat.mul_comm k 2, Nat.mul_assoc]
+            _ = 2 * (A * (k * B)) := by rw [← Nat.mul_assoc, Nat.mul_comm A 2, Nat.mul_assoc]
+            _ = 2 * (k * (A * B)) := by congr 1; rw [← Nat.mul_assoc, Nat.mul_comm A k, Nat.mul_assoc]
+        have h2 : A * 4 = 4 * A := Nat.mul_comm A 4
+        rw [h1, h2]
+      have hRHS : (k + 2 + 5) * (2 * A * B) = 2 * (k * (A * B)) + 14 * (A * B) := by
+        have h1 : 2 * A * B = 2 * (A * B) := Nat.mul_assoc 2 A B
+        rw [h1]
+        have h2 : k + 2 + 5 = k + 7 := by omega
+        rw [h2, Nat.add_mul]
+        have h3 : k * (2 * (A * B)) = 2 * (k * (A * B)) := by
+          rw [← Nat.mul_assoc, Nat.mul_comm k 2, Nat.mul_assoc]
+        have h4 : 7 * (2 * (A * B)) = 14 * (A * B) := by rw [← Nat.mul_assoc]
+        rw [h3, h4]
+      omega
 
 -- ============================================================================
 -- Section 5: Verified Reference Cardinalities (Exact Integer Certificates)

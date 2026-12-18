@@ -35,7 +35,7 @@ def main():
         assert abs(r_adj - exact_r) < mp.mpf("1e-50")
     assert abs(r_adj - mp.mpf(8)) < mp.mpf("0.05")
 
-    # 3. Equal-n cycle ratio (2n(2^n - 1)) / (2n(2^{n-2} - 1)) -> 4
+    # 3. Same-order unbalanced vs balanced signed n-cycle ratio (2^n - 1)/(2^{n-2} - 1) -> 4
     n_big = 200
     r_eq = mp.mpf(2 ** n_big - 1) / mp.mpf(2 ** (n_big - 2) - 1)
     assert abs(r_eq - mp.mpf(4)) < mp.mpf("1e-50")
@@ -69,7 +69,7 @@ def main():
     lead_big = (ell_big + 5) * (2 ** (c_big + ell_big))
     assert abs(mp.mpf(exact_big) / mp.mpf(lead_big) - mp.mpf(1)) < mp.mpf("1e-50")
 
-    # 5. Exact paw4 (L_{3,1}) reference count 92 matching Badiane-Burke-Skoldberg Example 1
+    # 5. Exact paw4 (L_{3,1}) reference count 92 matching Badiane-Burke-Skoldberg Example 2
     assert data["theorem2_weight_gb"]["paw4_parity"]["S_size_char_ne_2"] == 92
     assert data["theorem2_weight_gb"]["paw4_parity"]["S_size_char_2"] == 46
 

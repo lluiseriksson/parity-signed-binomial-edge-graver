@@ -261,6 +261,12 @@
         "formula": 144,
         "max_deg": 3,
         "sigs": 42
+      },
+      "4,4": {
+        "Gr_size": 224,
+        "formula": 224,
+        "max_deg": 3,
+        "sigs": 64
       }
     },
     "L_c_ell": {
@@ -371,6 +377,24 @@
         "formula": 240,
         "max_deg": 7,
         "sigs": 21
+      }
+    },
+    "signed_cycles": {
+      "3": {
+        "bal_Gr_size": 6,
+        "unbal_Gr_size": 42
+      },
+      "4": {
+        "bal_Gr_size": 24,
+        "unbal_Gr_size": 120
+      },
+      "5": {
+        "bal_Gr_size": 70,
+        "unbal_Gr_size": 310
+      },
+      "6": {
+        "bal_Gr_size": 180,
+        "unbal_Gr_size": 756
       }
     },
     "unicyclic_extra": {

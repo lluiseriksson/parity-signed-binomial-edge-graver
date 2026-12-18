@@ -70,6 +70,9 @@ def main():
     assert "17 multidegree fibers" in tex
     assert "141 non-isomorphic connected graphs" in tex
     assert "signed $K_4-e$ with 86" in tex
+    assert "1,358 checks" in tex and "679 checks" in tex
+    assert "K_{4,4}" in tex and "with 224" in tex
+    assert str(f4["K_pq"]["4,4"]["Gr_size"]) == "224"
 
     print(f"TEX_PARITY_ALL_PASS (17/17 Table 1 rows + hygiene + Appendix A exact match)")
 

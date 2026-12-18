@@ -259,7 +259,7 @@ def build_S_binomials(n, sigs):
 def verify_theorem2_weight_gb():
     """
     Verify Theorem 2 directly via exact SymPy reduced Grobner bases over BOTH QQ and GF(2)
-    using the universal {1, 2, 4}-weight monomial order w_{pi, t} for EVERY element of S(I_{G,sigma}).
+    using the sharp universal {1, 2, 3}-weight monomial order w_{pi, u, v} for EVERY element of S(I_{G,sigma}).
     """
     graphs = [
         ("paw4_parity", 4, [(0, 1, -1), (1, 2, -1), (2, 0, -1), (2, 3, -1)]),
@@ -294,10 +294,10 @@ def verify_theorem2_weight_gb():
                     for idx, v in enumerate(int_list):
                         if choices[idx] == 0:
                             t_prod *= xs[v]
-                            w[v] = 1; w[n + v] = 4
+                            w[v] = 1; w[n + v] = 3
                         else:
                             t_prod *= ys[v]
-                            w[n + v] = 1; w[v] = 4
+                            w[n + v] = 1; w[v] = 3
                     if sg == -1:
                         if flip == 0:
                             f = sp.expand((xs[i] * xs[j] - ys[i] * ys[j]) * t_prod)
@@ -586,7 +586,7 @@ def verify_theorem4_families():
     results["P_n"] = pn_tab
 
     kpq_tab = {}
-    for p in range(1, 4):
+    for p in range(1, 5):
         for q in range(p, 5):
             es = [(i, p + j) for i in range(p) for j in range(q)]
             nsig, ngr, md = exact_counts(p + q, es)
@@ -641,6 +641,20 @@ def verify_theorem4_families():
         assert nsig == n * n, f"Unicyclic n^2 fail on {name}: {nsig} != {n*n}"
         uni_tab[name] = {"n": n, "sigs": nsig, "n_sq": n * n, "Gr_size": ngr, "max_deg": md}
     results["unicyclic_extra"] = uni_tab
+
+    # Same-order balanced vs unbalanced signed n-cycles (n = 3..6)
+    signed_cyc_tab = {}
+    for n in range(3, 7):
+        se_bal = [(i, (i + 1) % n, 1) for i in range(n)]
+        se_unbal = [(0, 1, -1)] + [(i, (i + 1) % n, 1) for i in range(1, n)]
+        sigs_b = minimal_signed_path_signatures(n, se_bal)
+        sigs_u = minimal_signed_path_signatures(n, se_unbal)
+        gr_b = sum(2 * (2 ** len(g)) for _, _, _, g in sigs_b)
+        gr_u = sum(2 * (2 ** len(g)) for _, _, _, g in sigs_u)
+        assert gr_b == 2 * n * (2 ** (n - 2) - 1), f"Balanced signed C_{n}: {gr_b}"
+        assert gr_u == 2 * n * (2 ** n - 1), f"Unbalanced signed C_{n}: {gr_u}"
+        signed_cyc_tab[str(n)] = {"bal_Gr_size": gr_b, "unbal_Gr_size": gr_u}
+    results["signed_cycles"] = signed_cyc_tab
     return results
 
 
