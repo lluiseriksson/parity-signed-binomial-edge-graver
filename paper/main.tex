@@ -1,0 +1,797 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  pdftitle={Universal Grobner and Graver Bases of Parity and Signed Binomial Edge Ideals: Resolution of the Badiane-Burke-Skoldberg Conjecture},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Ical}{\mathcal{I}}
+\newcommand{\Jcal}{\mathcal{J}}
+\newcommand{\Scal}{\mathcal{S}}
+\newcommand{\Ucal}{\mathcal{U}}
+\newcommand{\Gcal}{\mathcal{G}}
+\newcommand{\Gr}{\mathrm{Gr}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\intv}{\operatorname{int}}
+\newcommand{\ini}{\operatorname{in}}
+\newcommand{\LT}{\operatorname{LT}}
+\newcommand{\sgn}{\operatorname{sgn}}
+
+\title{\textbf{Universal Gr\"obner and Graver Bases of Parity and Signed Binomial Edge Ideals: Resolution of the Badiane-Burke-Sk\"oldberg Conjecture}}
+\author{Lluis Eriksson}
+\date{December 18, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Let $G$ be a finite simple graph on $[n] = \{1,\dots,n\}$ and let $F$ be an arbitrary field.
+Badiane, Burke, and Sk\"oldberg (\emph{Electron.\ J.\ Combin.}\ 24(4), 2017, P4.11) proved that the universal Gr\"obner basis $\Ucal(\Jcal_G)$ and the Graver basis $\Gr(\Jcal_G)$ of the ordinary binomial edge ideal $\Jcal_G = \langle x_i y_j - y_i x_j : \{i,j\} \in E(G) \rangle$ coincide, and conjectured (Conjecture~3.3) that the analogous equality $\Scal(\Ical_G) = \Ucal(\Ical_G) = \Gr(\Ical_G)$ holds for the parity binomial edge ideal $\Ical_G = \langle x_i x_j - y_i y_j : \{i,j\} \in E(G) \rangle$, where $\Scal(\Ical_G)$ is the set of minimal-path binomials.
+Prior to this work, the conjecture was known only for complete graphs $K_n$ and (by coordinate involution) bipartite graphs.
+
+We resolve the Badiane-Burke-Sk\"oldberg Conjecture unconditionally in full generality by proving a unified theorem for all finite simple signed graphs $(G,\sigma)$ ($\sigma : E(G) \to \{+1,-1\}$) and their signed binomial edge ideals $\Ical_{G,\sigma}$ over every field $F$ of arbitrary characteristic (including $\operatorname{char} F = 2$).
+First, we establish an exact characteristic-free fiber theorem characterizing when $u - v \in \Ical_{G,\sigma}$ in terms of Zaslavsky balance on the connected components of $G[\supp(\mathbf{d})]$, yielding a closed formula for the $\N^n$-graded Hilbert function of $S/\Ical_{G,\sigma}$.
+Second, we prove $\Scal(\Ical_{G,\sigma}) = \Ucal(\Ical_{G,\sigma}) = \Gr(\Ical_{G,\sigma})$ for every finite simple signed graph $(G,\sigma)$ and every field $F$: the inclusion $\Gr(\Ical_{G,\sigma}) \subseteq \Scal(\Ical_{G,\sigma})$ follows from a sign-transport parity contradiction along negative cycles combined with shortest-path extraction in balanced components, while the inclusion $\Scal(\Ical_{G,\sigma}) \subseteq \Ucal(\Ical_{G,\sigma})$ is realized constructively by an explicit universal $\{1,2,4\}$-weight monomial order whose interior weight $4$ is sharp.
+Third, we prove the sharp degree bound $\max\deg(\Gr(\Ical_{G,\sigma})) \le n + 1$ for all signed graphs on $n$ vertices, show that for parity binomial edge ideals ($\sigma \equiv -1$, $n \ge 3$) equality $\max\deg(\Gr(\Ical_G)) = n + 1$ holds if and only if $G$ is an odd tadpole (lollipop) graph $L_{2k+1,\ell}$ (exactly $\lfloor (n-1)/2 \rfloor$ extremal graphs per $n$), and contrast this with a chorded signed $K_4 - e$ attaining degree $n + 1$.
+Fourth, we derive exact closed-form Graver cardinalities for complete graphs, trees, paths, complete bipartite graphs, even and odd cycles, odd tadpoles, and an exact $n^2$ minimal-path signature law for all connected unicyclic non-bipartite graphs.
+All structural swap-invariance lemmas, the negative-cycle contradiction, the universal $\{1,2,4\}$-weight dominance theorem, and the closed-form identities are mechanized in pure-\texttt{Init} Lean~4.36.0 (33 audited theorems, standard axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$), alongside an exact zero-float SymPy verification suite over both $\Q$ and $\F_2$.
+\end{abstract}
+
+\section{Introduction}
+
+Let $S = F[x_1,\dots,x_n,y_1,\dots,y_n]$ be the polynomial ring in $2n$ variables over a field $F$ of arbitrary characteristic, and let $G = ([n], E(G))$ be a finite simple undirected graph on $[n] = \{1,\dots,n\}$.
+The \emph{binomial edge ideal} $\Jcal_G = \langle x_i y_j - y_i x_j : \{i,j\} \in E(G) \rangle$, introduced independently by Herzog, Hibi, Hreinsd\'ottir, Kahle, and Rauh~\cite{HHHKR10} and by Ohtani~\cite{Oht11}, and the \emph{parity binomial edge ideal} $\Ical_G = \langle x_i x_j - y_i y_j : \{i,j\} \in E(G) \rangle$, introduced by Kahle, Sarmiento, and Windisch~\cite{KSW16} (see also~\cite{HMMW15}), are fundamental examples of non-toric pure difference ideals.
+Both families are special cases of the \emph{signed binomial edge ideal} of a signed graph $(G,\sigma)$ with edge signature $\sigma : E(G) \to \{+1,-1\}$ (in the signed-graph framework of Zaslavsky~\cite{Zas82}):
+\begin{equation}\label{eq:signed-ideal}
+  \Ical_{G,\sigma} := \langle x_i x_j - y_i y_j : \{i,j\} \in E(G),\, \sigma(i,j) = -1 \rangle
+  + \langle x_i y_j - y_i x_j : \{i,j\} \in E(G),\, \sigma(i,j) = +1 \rangle \subseteq S.
+\end{equation}
+Thus $\Ical_{G,+1} = \Jcal_G$ and $\Ical_{G,-1} = \Ical_G$.
+
+Recall that for any pure difference ideal $I \subseteq S$ (an ideal generated by differences of monic monomials $u - v$), a nonzero binomial $u - v \in I$ is called \emph{primitive} if there exists no nonzero binomial $u' - v' \in I$ such that $u' \mid u$, $v' \mid v$, and $(u',v') \neq (u,v)$.
+The set of all primitive binomials in $I$ is the \emph{Graver basis} $\Gr(I)$~\cite{Stu96,CTV15}, while the union of all reduced Gr\"obner bases $\Gcal_{\succ}(I)$ over all monomial orders $\succ$ on $S$ is the \emph{universal Gr\"obner basis} $\Ucal(I)$.
+By Charalambous, Thoma, and Vladoiu~\cite[Proposition~4.2]{CTV15}, $\Gr(I)$ is finite and always satisfies $\Ucal(I) \subseteq \Gr(I)$ (we include a short self-contained proof in Proposition~\ref{prop:U-in-Gr}).
+Determining when $\Ucal(I) = \Gr(I)$ and finding an explicit combinatorial description of this common basis is a central problem in algebraic combinatorics.
+
+In~\cite{BBS17}, Badiane, Burke, and Sk\"oldberg proved that $\Ucal(\Jcal_G) = \Gr(\Jcal_G)$ for every finite simple graph $G$, describing this common set explicitly in terms of weakly admissible paths.
+Turning to the parity binomial edge ideal $\Ical_G$, they introduced the combinatorial set $\Scal(\Ical_G)$ of minimal-path binomials (recalled in Section~\ref{sec:prelim}) and formulated the following conjecture:
+
+\medskip
+\noindent\textbf{Conjecture~3.3 of Badiane, Burke, and Sk\"oldberg~\cite{BBS17}.}
+\emph{For every finite simple graph $G$, the sets $\Scal(\Ical_G)$, $\Ucal(\Ical_G)$, and $\Gr(\Ical_G)$ coincide.}
+\medskip
+
+Badiane, Burke, and Sk\"oldberg proved Conjecture~3.3 when $G = K_n$ is a complete graph~\cite[Theorem~3.13]{BBS17} and checked small graphs computationally using \textsc{gfan}.
+When $G$ is bipartite with bipartition $A \sqcup B$, the involution $x_v \leftrightarrow y_v$ for $v \in B$ identifies $\Ical_G$ with $\Jcal_G$, so Conjecture~3.3 also holds for bipartite graphs (as noted in~\cite{HK20,Phe20}).
+For general non-bipartite graphs, Conjecture~3.3 has remained open since 2016.
+
+\subsection*{Summary of Main Results}
+
+We resolve Conjecture~3.3 of~\cite{BBS17} completely and unconditionally, establishing four interlocking theorems for all finite simple signed graphs $(G,\sigma)$ (connected or disconnected) over every field $F$ of arbitrary characteristic:
+
+\begin{enumerate}
+  \item \textbf{Exact Characteristic-Free Fiber Theorem (Theorem~\ref{thm:fibers} and Corollary~\ref{cor:hilbert}).}
+  For every finite simple signed graph $(G,\sigma)$ on $[n]$ and every $\N^n$-multidegree $\mathbf{d}$, two monomials $u, v$ of multidegree $\mathbf{d}$ satisfy $u - v \in \Ical_{G,\sigma}$ over $F$ (and over $\Z$) if and only if, on each connected component $C$ of $G[\supp(\mathbf{d})]$, they have equal switched $x$-count when $(C,\sigma|_C)$ is balanced and equal total $x$-degree modulo $2$ when $(C,\sigma|_C)$ is unbalanced.
+  This immediately gives the exact characteristic-free $\N^n$-graded Hilbert function of $S/\Ical_{G,\sigma}$ and generalizes the walk-membership lemma~\cite[Lemma~3.1]{BBS17} (originally from~\cite{KSW16}) to arbitrary signed walks.
+
+  \item \textbf{Complete Resolution of the Badiane-Burke-Sk\"oldberg Conjecture (Theorem~\ref{thm:main}).}
+  For every finite simple signed graph $(G,\sigma)$ and every field $F$ of arbitrary characteristic (including $\operatorname{char} F = 2$),
+  \[
+    \Scal(\Ical_{G,\sigma}) = \Ucal(\Ical_{G,\sigma}) = \Gr(\Ical_{G,\sigma}).
+  \]
+  In particular, setting $\sigma \equiv -1$ proves Conjecture~3.3 of~\cite{BBS17} unconditionally for all finite simple graphs $G$ and all fields $F$, while setting $\sigma \equiv +1$ recovers~\cite[Theorem~2.6]{BBS17} for $\Jcal_G$.
+  The proof of $\Scal(\Ical_{G,\sigma}) \subseteq \Ucal(\Ical_{G,\sigma})$ is completely explicit: every binomial $f \in \Scal(\Ical_{G,\sigma})$ belongs to the reduced Gr\"obner basis $\Gcal_{\succ_w}(\Ical_{G,\sigma})$ induced by a universal $\{1,2,4\}$-weight vector $w$ (refined by any tie-breaking monomial order), and the interior weight $4$ is sharp among integers.
+
+  \item \textbf{Sharp Degree Bound and Complete Extremal Classification (Theorem~\ref{thm:degree}).}
+  Every $f \in \Gr(\Ical_{G,\sigma})$ has total degree at most $n + 1$.
+  If $(G,\sigma)$ is balanced, then every $f \in \Gr(\Ical_{G,\sigma})$ is squarefree of degree at most $n$, with $\max\deg(\Gr(\Ical_{G,\sigma})) = n$ ($n \ge 2$) if and only if $G \cong P_n$.
+  For parity binomial edge ideals ($\sigma \equiv -1$, $n \ge 3$), $\max\deg(\Gr(\Ical_G)) = n + 1$ holds if and only if $G$ is an odd tadpole (lollipop) graph $L_{2k+1,\ell}$ ($k \ge 1$, $\ell \ge 0$, $2k+1+\ell = n$), yielding exactly $\lfloor (n-1)/2 \rfloor$ non-isomorphic extremal graphs on $n$ vertices.
+  By contrast, for general signed graphs, chorded graphs can also attain degree $n + 1$, witnessed by $K_4 - e$ carrying one negative triangle and one positive triangle.
+
+  \item \textbf{Exact Graver Cardinalities and the Unicyclic $n^2$ Law (Theorem~\ref{thm:families}).}
+  Partitioning $\Scal(\Ical_{G,\sigma})$ by canonical minimal-path signatures $(\{i,j\}, s, I)$, we obtain exact closed-form formulas for $|\Gr(\Ical_G)|$ (when $\operatorname{char} F \neq 2$, and half as large when $\operatorname{char} F = 2$) for complete graphs $K_n$, trees $T$, paths $P_n$, complete bipartite graphs $K_{p,q}$, even cycles $C_{2m}$, odd cycles $C_{2m+1}$, and odd tadpoles $L_{c,\ell}$, together with the exact law that every connected unicyclic non-bipartite graph on $n \ge 3$ vertices has exactly $n^2$ minimal-path signatures.
+\end{enumerate}
+
+\section{Preliminaries: Signed Graphs, Switching, and Minimal-Path Signatures}\label{sec:prelim}
+
+Throughout, $G = ([n], E(G))$ is a finite simple undirected graph (no loops, no multiple edges), not necessarily connected, and $\sigma : E(G) \to \{+1,-1\}$ is a signature on its edges.
+We write $S = F[x_1,\dots,x_n,y_1,\dots,y_n]$ over an arbitrary field $F$.
+For a monomial $u = \prod_{k=1}^n x_k^{a_k} y_k^{b_k} \in S$, its \emph{vertex multidegree} is $\mathbf{d}(u) = (a_1 + b_1, \dots, a_n + b_n) \in \N^n$, its \emph{vertex support} is $V(u) = \supp(\mathbf{d}(u)) = \{k \in [n] : a_k + b_k \ge 1\}$, and its \emph{total $x$-degree} is $|u|_x = \sum_{k=1}^n a_k$.
+Observe that every generator $x_i x_j - y_i y_j$ ($\sigma(i,j) = -1$) or $x_i y_j - y_i x_j$ ($\sigma(i,j) = +1$) of $\Ical_{G,\sigma}$ is homogeneous with respect to both the $\N^n$-grading $\mathbf{d}(\cdot)$ and the $\Z_2$-grading $|\cdot|_x \bmod 2$.
+
+\subsection{Zaslavsky Switching and Balance}
+
+For any subset $U \subseteq [n]$, the \emph{switching involution} $\tau_U : S \to S$ is the $F$-algebra automorphism exchanging $x_u \leftrightarrow y_u$ for $u \in U$ and fixing $x_v, y_v$ for $v \notin U$.
+Directly from~\eqref{eq:signed-ideal}, $\tau_U(\Ical_{G,\sigma}) = \Ical_{G,\sigma^U}$, where
+\[
+  \sigma^U(i,j) := \sigma(i,j) \cdot (-1)^{|\{i,j\} \cap U|}
+\]
+is Zaslavsky's switching of $(G,\sigma)$ at $U$~\cite{Zas82}.
+Because $\tau_U$ permutes variables while preserving monomials, $\N^n$-multidegrees, and divisibility, it induces bijections $\tau_U(\Scal(\Ical_{G,\sigma})) = \Scal(\Ical_{G,\sigma^U})$, $\tau_U(\Ucal(\Ical_{G,\sigma})) = \Ucal(\Ical_{G,\sigma^U})$, and $\tau_U(\Gr(\Ical_{G,\sigma})) = \Gr(\Ical_{G,\sigma^U})$.
+
+A \emph{walk} (following~\cite{BBS17}, where walks are called paths) of length $r \ge 0$ from $i$ to $j$ in $G$ is a sequence $\pi = (i_0, i_1, \dots, i_r)$ with $i_0 = i$, $i_r = j$, and $\{i_t, i_{t+1}\} \in E(G)$ for $0 \le t < r$.
+Its \emph{interior} is $\intv(\pi) := \{i_0, \dots, i_r\} \setminus \{i, j\}$ and its \emph{sign} is
+\[
+  \sigma(\pi) := \prod_{t=0}^{r-1} \sigma(i_t, i_{t+1}) \in \{+1,-1\},
+\]
+with $\sigma((i)) = +1$.
+A cycle $O$ is \emph{positive} (respectively \emph{negative}) if $\sigma(O) = +1$ (respectively $\sigma(O) = -1$).
+A signed graph $(H,\sigma|_H)$ is \emph{balanced} if every cycle in $H$ is positive, and \emph{unbalanced} otherwise.
+By Zaslavsky's balance lemma~\cite{Zas82} (proved directly by fixing a spanning forest of $H$ and propagating vertex signs $\varepsilon : V(H) \to \{+1,-1\}$ along tree edges), $(H,\sigma|_H)$ is balanced if and only if there exists $\varepsilon : V(H) \to \{+1,-1\}$ such that $\sigma(p,q) = \varepsilon(p)\varepsilon(q)$ for every edge $\{p,q\} \in E(H)$; switching at $U = \{v \in V(H) : \varepsilon(v) = -1\}$ then transforms $\sigma|_H$ into the all-positive signature $+1$, sending $\Ical_{H,\sigma|_H}$ onto $\Jcal_H$.
+In the parity case $\sigma \equiv -1$, the sign of a walk $\pi$ of length $r$ is $(-1)^r$, so $(H,-1)$ is balanced if and only if $H$ is bipartite.
+
+\subsection{Minimal Signed Walks and the Combinatorial Set \texorpdfstring{$\Scal(\Ical_{G,\sigma})$}{S(I\_\{G,sigma\})}}
+
+\begin{definition}[Minimal signed path and signature]\label{def:min-path}
+Let $(G,\sigma)$ be a finite simple signed graph on $[n]$.
+An $(i,j)$-walk $\pi$ in $G$ is \emph{minimal} if:
+\begin{enumerate}
+  \item[(i)] for no $k \in \intv(\pi)$ does the induced subgraph $G[V(\pi) \setminus \{k\}]$ contain an $(i,j)$-walk of the same sign $\sigma(\pi)$; and
+  \item[(ii)] there is no strictly shorter $(i,j)$-walk $\pi'$ in $G$ with $\sigma(\pi') = \sigma(\pi)$ and $\intv(\pi') = \intv(\pi)$.
+\end{enumerate}
+For any minimal $(i,j)$-walk $\pi$ with $I = \intv(\pi)$ and $s = \sigma(\pi)$, define
+\[
+  \Scal_\pi :=
+  \begin{cases}
+    \Big\{ (x_i x_j - y_i y_j) \prod_{k \in I} t_k,\; (y_i y_j - x_i x_j) \prod_{k \in I} t_k : t_k \in \{x_k, y_k\} \Big\} & \text{if } s = -1, \\[6pt]
+    \Big\{ (x_i y_j - y_i x_j) \prod_{k \in I} t_k : t_k \in \{x_k, y_k\} \Big\} & \text{if } s = +1,
+  \end{cases}
+\]
+and set $\Scal(\Ical_{G,\sigma}) := \bigcup_{\pi} \Scal_\pi \setminus \{0\}$, where $\pi$ ranges over all minimal walks in $(G,\sigma)$.
+\end{definition}
+
+When $s = +1$ and $i = j$, the unique minimal $(i,i)$-walk is $(i)$ of length $0$, giving $x_i y_i - y_i x_i = 0$, which is excluded.
+When $s = +1$ and $i \neq j$, reversing $\pi$ to $\pi^{-1}$ yields $(x_j y_i - y_j x_i)\prod_{k \in I} t_k = -(x_i y_j - y_i x_j)\prod_{k \in I} t_k$, so both sign orientations appear in $\Scal(\Ical_{G,\sigma})$.
+When $\sigma \equiv -1$, Definition~\ref{def:min-path} coincides verbatim with Badiane, Burke, and Sk\"oldberg's definition of $\Scal(\Ical_G)$~\cite[Section~3]{BBS17}; when $\sigma \equiv +1$, every walk has sign $+1$ and a minimal $(i,j)$-walk ($i \neq j$) is precisely an induced (weakly admissible) path, recovering $\Scal(\Jcal_G)$~\cite[Section~2]{BBS17}.
+
+Notice that distinct minimal walks with the same endpoints $\{i,j\}$, sign $s$, and interior $I$ (for example, $(2,1,3,2,4)$ and $(2,3,1,2,4)$ on the paw graph $L_{3,1}$ in~\cite[Example~2]{BBS17}) produce the exact same subset of $\Scal(\Ical_{G,\sigma})$.
+To eliminate redundancy in enumeration, we define a \emph{minimal-path signature} to be a triple $(\{i,j\}, s, I)$ consisting of an unordered endpoint multiset $\{i,j\}$ ($1 \le i \le j \le n$), a sign $s \in \{+1,-1\}$ with $(i,j,s) \neq (i,i,+1)$, and an inclusion-minimal vertex set $I \subseteq [n] \setminus \{i,j\}$ such that $G[I \cup \{i,j\}]$ admits a nonempty $(i,j)$-walk of sign $s$.
+Distinct signatures yield pairwise disjoint subsets of $\Scal(\Ical_{G,\sigma})$ because the unordered monomial pair $\{u,v\}$ uniquely determines the endpoints $\{i,j\}$ (where $u$ and $v$ differ), the sign $s$ (same versus opposite letter flips at $i$ and $j$), and the interior $I = V(\gcd(u,v))$.
+Each signature $(\{i,j\}, s, I)$ contributes exactly $2 \cdot 2^{|I|} = 2^{|I|+1}$ elements to $\Scal(\Ical_{G,\sigma})$ when $\operatorname{char} F \neq 2$, and exactly $2^{|I|}$ elements when $\operatorname{char} F = 2$ (where $u - v = v - u = u + v$).
+
+\section{Exact Characteristic-Free Fiber Theorem}\label{sec:fibers}
+
+Because $\Ical_{G,\sigma}$ is a pure difference ideal generated by monic binomials $\{m_e - n_e : e \in E(G)\}$, the quotient $S/\Ical_{G,\sigma}$ is the monoid $F$-algebra of the quotient monoid $\mathcal{M}/\mathord{\sim}$, where $\mathcal{M}$ is the free commutative monoid of monomials in $x_1,\dots,x_n,y_1,\dots,y_n$ and $\mathord{\sim}$ is the monoid congruence generated by $m_e \sim n_e$ for $e \in E(G)$.
+Because distinct equivalence classes in $\mathcal{M}/\mathord{\sim}$ form an $F$-basis of $S/\Ical_{G,\sigma}$ over every field $F$ (and a $\Z$-basis over $\Z$), two monomials $u, v \in \mathcal{M}$ satisfy $u - v \in \Ical_{G,\sigma}$ if and only if $u$ and $v$ lie in the same connected component of the \emph{swap graph} at their common multidegree $\mathbf{d}(u) = \mathbf{d}(v)$, whose edges are single-step swaps $x_i x_j \leftrightarrow y_i y_j$ ($\sigma(i,j) = -1$) and $x_i y_j \leftrightarrow y_i x_j$ ($\sigma(i,j) = +1$).
+
+\begin{theorem}[Universal Swap-Connectivity and Exact Fibers]\label{thm:fibers}
+Let $(G,\sigma)$ be a finite simple signed graph on $[n]$, let $F$ be an arbitrary field (or $\Z$), and let $u = \mathbf{x}^{\mathbf{a}}\mathbf{y}^{\mathbf{b}}$ and $v = \mathbf{x}^{\mathbf{a}'}\mathbf{y}^{\mathbf{b}'}$ be monomials with equal multidegree $\mathbf{d} = \mathbf{a} + \mathbf{b} = \mathbf{a}' + \mathbf{b}' \in \N^n$.
+Let $W = \supp(\mathbf{d})$ and let $C_1,\dots,C_q$ be the connected components of the induced subgraph $G[W]$.
+Then $u - v \in \Ical_{G,\sigma}$ if and only if, for every $r \in \{1,\dots,q\}$:
+\begin{enumerate}
+  \item[(a)] if $(C_r, \sigma|_{C_r})$ is balanced with switching $\varepsilon_r : C_r \to \{+1,-1\}$ ($\sigma(p,q) = \varepsilon_r(p)\varepsilon_r(q)$ for all $\{p,q\} \in E(C_r)$), then
+  \[
+    \sum_{\substack{w \in C_r \\ \varepsilon_r(w) = +1}} a_w + \sum_{\substack{w \in C_r \\ \varepsilon_r(w) = -1}} b_w
+    \;=\;
+    \sum_{\substack{w \in C_r \\ \varepsilon_r(w) = +1}} a'_w + \sum_{\substack{w \in C_r \\ \varepsilon_r(w) = -1}} b'_w;
+  \]
+  \item[(b)] if $(C_r, \sigma|_{C_r})$ is unbalanced, then
+  \[
+    \sum_{w \in C_r} a_w \equiv \sum_{w \in C_r} a'_w \pmod{2}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Every edge swap preserves $\mathbf{d}$ and therefore never touches any vertex outside $W$, nor does it cross between distinct connected components $C_1,\dots,C_q$ of $G[W]$.
+Hence $u \sim v$ holds in $\Ical_{G,\sigma}$ if and only if $u|_{C_r} \sim v|_{C_r}$ holds in $\Ical_{C_r, \sigma|_{C_r}}$ for each $r = 1,\dots,q$.
+We may therefore restrict to a single connected component $C = C_r$ on which $d_w \ge 1$ for every $w \in C$.
+
+\emph{Necessity.}
+On any edge $\{p,q\} \in E(C)$, both swap types $x_p x_q \leftrightarrow y_p y_q$ and $x_p y_q \leftrightarrow y_p x_q$ change $\sum_{w \in C} a_w$ by $0$ or $\pm 2$, preserving its parity modulo $2$.
+If $(C,\sigma|_C)$ is balanced with switching $\varepsilon$, applying the switching involution $\tau_U$ at $U = \{w \in C : \varepsilon(w) = -1\}$ turns every edge into a positive edge $x_p y_q - y_p x_q$, which preserves the total $x$-degree $\sum_{w \in C} \tilde{a}_w = \sum_{\varepsilon(w)=+1} a_w + \sum_{\varepsilon(w)=-1} b_w$.
+(Both invariants are formally mechanized for all $n$ in Lean~4 as \texttt{signedReach\_preserves\_x\_parity} and \texttt{balanced\_signedReach\_preserves\_switchedX}.)
+
+\emph{Sufficiency.}
+Choose a spanning tree $T$ of $C$.
+Since $T$ is acyclic, $(T, \sigma|_T)$ is balanced; after applying a vertex switching $\tau_U$ on $C$ (which preserves both the hypotheses and the conclusion), we may assume without loss of generality that $\sigma(e) = +1$ for every $e \in E(T)$.
+
+\emph{Step 1 (Spanning tree lemma).}
+We first prove by induction on $|V(T)| \ge 1$ that any two monomials $u, v$ on $T$ with multidegree $\mathbf{d} \ge \mathbf{1}$ and equal total $x$-degree $\sum_{w \in T} a_w = \sum_{w \in T} a'_w$ satisfy $u - v \in \Ical_{T,+1}$.
+If $|V(T)| = 1$, then $a_w = a'_w$ implies $u = v$.
+For $|V(T)| \ge 2$, let $\ell$ be a leaf of $T$ with unique neighbor $p \in T' := T \setminus \{\ell\}$, and induct on $|a_\ell - a'_\ell|$.
+If $a_\ell = a'_\ell$, then $u|_{T'}$ and $v|_{T'}$ have equal $x$-degree on $T'$, so $u|_{T'} - v|_{T'} \in \Ical_{T',+1}$ by the tree induction hypothesis, whence $u - v = x_\ell^{a_\ell} y_\ell^{b_\ell}(u|_{T'} - v|_{T'}) \in \Ical_{T,+1}$.
+Suppose $a_\ell > a'_\ell$ (the case $a_\ell < a'_\ell$ is symmetric under swapping $x \leftrightarrow y$).
+Then $a_\ell \ge 1$ and $\sum_{w \in T'} a_w < \sum_{w \in T'} a'_w \le \sum_{w \in T'} d_w$, so there exists $q \in T'$ with $a_q < d_q$.
+Define a monomial $\tilde{u}'$ on $T'$ of multidegree $\mathbf{d}|_{T'}$ with the same $x$-degree as $u|_{T'}$ and $\tilde{b}_p \ge 1$: if $a_p < d_p$, take $\tilde{u}' = u|_{T'}$; if $a_p = d_p$, then $a_p \ge 1$ (as $d_p \ge 1$) and $q \neq p$, so decrementing $a_p$ by $1$ and incrementing $a_q$ by $1$ yields $\tilde{u}'$ with $\tilde{b}_p = 1 \ge 1$.
+By induction on $T'$, $u|_{T'} - \tilde{u}' \in \Ical_{T',+1}$, so $u - \tilde{u} \in \Ical_{T,+1}$ where $\tilde{u} = x_\ell^{a_\ell} y_\ell^{b_\ell} \tilde{u}'$.
+Since $x_\ell y_p \mid \tilde{u}$, applying the positive edge swap $x_\ell y_p \to y_\ell x_p$ across $\{\ell,p\} \in E(T)$ produces $u^{(1)}$ with $u - u^{(1)} \in \Ical_{T,+1}$ and $a_\ell^{(1)} = a_\ell - 1$, strictly reducing $|a_\ell - a'_\ell|$.
+This completes Step~1 and immediately proves sufficiency in case~(a), where $(C,\sigma|_C)$ is balanced and $\sigma|_C \equiv +1$ after switching.
+
+\emph{Step 2 (Unbalanced component).}
+Suppose $(C,\sigma|_C)$ is unbalanced and $\sum_{w \in C} a_w \equiv \sum_{w \in C} a'_w \pmod 2$.
+Since $\sigma|_T \equiv +1$ and $(C,\sigma|_C)$ is unbalanced, there exists a non-tree edge $e = \{p,q\} \in E(C) \setminus E(T)$ with $\sigma(e) = -1$ (generator $x_p x_q - y_p y_q$).
+Set $S(u) = \sum_{w \in C} a_w$ and $S(v) = \sum_{w \in C} a'_w$; then $S(u) - S(v)$ is even.
+We induct on $|S(u) - S(v)|/2$.
+If $S(u) = S(v)$, Step~1 gives $u - v \in \Ical_{T,+1} \subseteq \Ical_{C,\sigma|_C}$.
+Otherwise, by symmetry assume $S(u) \ge S(v) + 2 \ge 2$.
+Because $d_p \ge 1$, $d_q \ge 1$, and $2 \le S(u) \le \sum_{w \in C} d_w$, we may choose integers $0 \le \tilde{a}_w \le d_w$ ($w \in C$) with $\tilde{a}_p \ge 1$, $\tilde{a}_q \ge 1$, and $\sum_{w \in C} \tilde{a}_w = S(u)$ (setting $\tilde{a}_p = \tilde{a}_q = 1$ and distributing the remaining $S(u) - 2$ units across the residual capacities).
+Let $\tilde{u} = \prod_{w \in C} x_w^{\tilde{a}_w} y_w^{d_w - \tilde{a}_w}$.
+By Step~1, $u - \tilde{u} \in \Ical_{T,+1} \subseteq \Ical_{C,\sigma|_C}$.
+Since $x_p x_q \mid \tilde{u}$, applying the negative edge swap $x_p x_q \to y_p y_q$ across $e$ produces $u^{(1)}$ with $\tilde{u} - u^{(1)} \in \Ical_{C,\sigma|_C}$ and $S(u^{(1)}) = S(u) - 2$, completing the induction.
+\end{proof}
+
+\begin{corollary}[Multigraded Hilbert Function and Walk Membership]\label{cor:hilbert}
+Let $(G,\sigma)$ be a finite simple signed graph on $[n]$ and let $F$ be any field.
+\begin{enumerate}
+  \item[(i)] For every $\mathbf{d} \in \N^n$ with $W = \supp(\mathbf{d})$, the $\N^n$-graded Hilbert function of $S/\Ical_{G,\sigma}$ is independent of $\operatorname{char} F$ and equals
+  \[
+    \dim_F (S/\Ical_{G,\sigma})_{\mathbf{d}}
+    \;=\;
+    \prod_{C \in \pi_0(G[W])}
+    \begin{cases}
+      1 + \sum_{w \in C} d_w & \text{if } (C,\sigma|_C) \text{ is balanced}, \\[4pt]
+      2 & \text{if } (C,\sigma|_C) \text{ is unbalanced},
+    \end{cases}
+  \]
+  with the empty product equal to $1$ when $\mathbf{d} = \mathbf{0}$.
+  \item[(ii)] For every $(i,j)$-walk $\pi$ in $G$ and every choice of $t_k \in \{x_k, y_k\}$ ($k \in \intv(\pi)$),
+  \begin{align*}
+    (x_i x_j - y_i y_j)\prod_{k \in \intv(\pi)} t_k &\in \Ical_{G,\sigma} && (\text{if } \sigma(\pi) = -1), \\
+    (x_i y_j - y_i x_j)\prod_{k \in \intv(\pi)} t_k &\in \Ical_{G,\sigma} && (\text{if } \sigma(\pi) = +1).
+  \end{align*}
+  In particular, $\Scal(\Ical_{G,\sigma}) \subseteq \Ical_{G,\sigma}$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+For (i), on each connected component $C$ of $G[W]$ with $\mathbf{d}|_C \ge \mathbf{1}$, the switched $x$-count in the balanced case attains every integer in $\{0, 1, \dots, \sum_{w \in C} d_w\}$ (giving $1 + \sum_{w \in C} d_w$ fiber classes), while the parity $\sum_{w \in C} a_w \bmod 2$ in the unbalanced case attains both residues $\{0,1\}$ (as $|C| \ge 3$ and $d_w \ge 1$).
+For (ii), the two monomials $u, v$ have common connected support $V(\pi)$ with $d_w \ge 1$ on $V(\pi)$ and equal $x$-degree modulo $2$.
+If $(G[V(\pi)], \sigma|_{V(\pi)})$ is unbalanced, Theorem~\ref{thm:fibers}(b) immediately yields $u - v \in \Ical_{G,\sigma}$.
+If $(G[V(\pi)], \sigma|_{V(\pi)})$ is balanced with switching $\varepsilon$, then $\sigma(\pi) = \varepsilon(i)\varepsilon(j)$; hence $\varepsilon(i) = -\varepsilon(j)$ when $\sigma(\pi) = -1$ and $\varepsilon(i) = \varepsilon(j)$ when $\sigma(\pi) = +1$, which implies in both cases that $u$ and $v$ have equal switched $x$-count, so Theorem~\ref{thm:fibers}(a) yields $u - v \in \Ical_{G,\sigma}$.
+\end{proof}
+
+\section{Resolution of the Badiane-Burke-Sk\"oldberg Conjecture}\label{sec:main}
+
+We now prove the central theorem of this paper in three self-contained steps.
+
+\begin{proposition}[$\Ucal(I) \subseteq \Gr(I)$]\label{prop:U-in-Gr}
+Let $I \subseteq S$ be any pure difference ideal containing no monomials, over any field $F$.
+Then $\Ucal(I) \subseteq \Gr(I)$.
+\end{proposition}
+
+\begin{proof}
+Let $\succ$ be any monomial order on $S$.
+Since $I$ is generated by differences of monic monomials, Buchberger's algorithm preserves the property of being a monic binomial (or $0$, since $I$ contains no monomials), so every element $f \in \Gcal_{\succ}(I)$ is a monic binomial $u - v \in I$ with $u \succ v$.
+Suppose $u' - v' \in I$ is a nonzero binomial with $u' \mid u$ and $v' \mid v$.
+If $u' \succ v'$, then $u' \in \ini_{\succ}(I)$; since $u$ is a minimal generator of $\ini_{\succ}(I)$, we must have $u' = u$.
+Then $(u - v) - (u - v') = v' - v \in I$; since $v' \mid v$, if $v' \neq v$ then $v \succ v'$, forcing $v \in \ini_{\succ}(I)$ and contradicting that $u - v \in \Gcal_{\succ}(I)$ is reduced.
+Thus $v' = v$.
+Conversely, if $v' \succ u'$, then $v' \in \ini_{\succ}(I)$ divides the tail $v$ of $u - v \in \Gcal_{\succ}(I)$, again contradicting reducedness.
+Hence $u - v$ is primitive, so $u - v \in \Gr(I)$.
+\end{proof}
+
+\begin{proposition}[$\Gr(\Ical_{G,\sigma}) \subseteq \Scal(\Ical_{G,\sigma})$]\label{prop:Gr-in-S}
+Let $(G,\sigma)$ be a finite simple signed graph on $[n]$ and let $F$ be an arbitrary field.
+Every nonzero binomial $u - v \in \Ical_{G,\sigma}$ is divisible by some binomial $g = a - b \in \Scal(\Ical_{G,\sigma})$ (meaning $a \mid u$ and $b \mid v$).
+Consequently, $\Gr(\Ical_{G,\sigma}) \subseteq \Scal(\Ical_{G,\sigma})$.
+\end{proposition}
+
+\begin{proof}
+Write $u = m u_0$ and $v = m v_0$, where $m = \gcd(u,v)$ and $\gcd(u_0, v_0) = 1$.
+Let $W = V(u) = V(v)$, $M = V(m)$, and $S_0 = V(u_0) = V(v_0)$.
+For each $w \in S_0$, since $\gcd(u_0, v_0) = 1$ and $\mathbf{d}(u_0) = \mathbf{d}(v_0)$, there is a positive integer $c_w \ge 1$ such that either ($x_w^{c_w} \mid u_0$ and $y_w^{c_w} \mid v_0$) or ($y_w^{c_w} \mid u_0$ and $x_w^{c_w} \mid v_0$).
+Define the sign labeling $\chi : S_0 \to \{+1,-1\}$ by $\chi(w) = +1$ in the first case ($x \to y$) and $\chi(w) = -1$ in the second case ($y \to x$).
+Note that every vertex $w \in W \setminus S_0$ satisfies $a_w = a'_w$ and $b_w = b'_w$ with $a_w + b_w \ge 1$, so $W \setminus S_0 \subseteq M$.
+
+Because $u \neq v$ and $u - v \in \Ical_{G,\sigma}$, there is a connected component $C$ of $G[W]$ on which $u|_C \neq v|_C$; then $S_C := S_0 \cap C$ is nonempty, and by Theorem~\ref{thm:fibers}, $u|_C - v|_C \in \Ical_{C,\sigma|_C}$.
+Call a walk $\pi$ in $C$ between endpoints $i, j \in S_C$ \emph{good} if:
+\begin{enumerate}
+  \item[(1)] $\intv(\pi) \subseteq M$;
+  \item[(2)] if $i = j$, then $c_i \ge 2$ and $\sigma(\pi) = -1$; and
+  \item[(3)] if $i \neq j$, then $\sigma(\pi) = -\chi(i)\chi(j)$ (i.e., $\sigma(\pi) = -1$ when $\chi(i) = \chi(j)$, and $\sigma(\pi) = +1$ when $\chi(i) \neq \chi(j)$).
+\end{enumerate}
+
+We claim that a good walk $\pi$ always exists in $C$.
+Once a good walk $\pi$ exists, pick a walk $\pi^*$ in $C$ with the same endpoints $(i,j)$ and same sign $\sigma(\pi^*) = \sigma(\pi)$ whose interior $I^* = \intv(\pi^*) \subseteq \intv(\pi) \subseteq M$ is inclusion-minimal, and of shortest length among walks with that sign and interior.
+Then $\pi^*$ is a minimal signed $(i,j)$-walk in $(G,\sigma)$.
+For each $k \in I^* \subseteq M = V(m)$, choose a variable $t_k \in \{x_k, y_k\}$ dividing $m$.
+Since $i, j \notin I^*$, the endpoint factors of $u_0, v_0$ at $\{i,j\}$ are variable-disjoint from $\prod_{k \in I^*} t_k \mid m$: when $i = j$ we have $c_i \ge 2$ and $\sigma(\pi^*) = -1$, so $x_i^2 \prod_{k \in I^*} t_k \mid u$ and $y_i^2 \prod_{k \in I^*} t_k \mid v$ (if $\chi(i) = +1$, or with $x,y$ swapped if $\chi(i) = -1$); when $i \neq j$, condition~(3) matches the exact endpoint variables of $u_0$ and $v_0$ at $i$ and $j$.
+Thus the resulting binomial $g \in \Scal_{\pi^*} \subseteq \Scal(\Ical_{G,\sigma})$ divides $u - v$.
+
+It remains to prove the existence of a good walk in $C$.
+We consider two cases.
+
+\emph{Case 1: $(C, \sigma|_C)$ is balanced.}
+Let $\varepsilon : C \to \{+1,-1\}$ be a switching with $\sigma(p,q) = \varepsilon(p)\varepsilon(q)$ for all $\{p,q\} \in E(C)$.
+Then $\sigma(\pi) = \varepsilon(i)\varepsilon(j)$ for every $(i,j)$-walk $\pi$ in $C$.
+By Theorem~\ref{thm:fibers}(a),
+\[
+  \sum_{w \in S_C} \varepsilon(w)\chi(w) c_w \;=\; 0.
+\]
+Since $S_C \neq \emptyset$ and every $c_w \ge 1$, both sets $S^+ := \{w \in S_C : \varepsilon(w)\chi(w) = +1\}$ and $S^- := \{w \in S_C : \varepsilon(w)\chi(w) = -1\}$ are nonempty.
+Because $C$ is connected, let $R$ be a shortest path in $C$ from $S^+$ to $S^-$, with endpoints $i \in S^+$ and $j \in S^-$.
+By minimality of $R$, every interior vertex of $R$ lies in $C \setminus S_C \subseteq M$.
+Moreover, $i \neq j$ and $\sigma(R) = \varepsilon(i)\varepsilon(j) = (-\chi(i))\chi(j) = -\chi(i)\chi(j)$, so $R$ is a good walk.
+
+\emph{Case 2: $(C, \sigma|_C)$ is unbalanced.}
+Suppose for contradiction that no good walk exists in $C$.
+Let $O$ be any negative cycle in $C$ ($\sigma(O) = -1$), and consider $A := V(O) \cap (S_C \setminus M)$.
+\begin{itemize}
+  \item \emph{Subcase 2a: $|A| \ge 2$.}
+  Enumerate $A = \{s_0, s_1, \dots, s_{r-1}\}$ ($r \ge 2$) in cyclic order around $O$.
+  This partitions $O$ into $r$ simple paths $P_0, \dots, P_{r-1}$ from $s_t$ to $s_{t+1}$ (indices modulo $r$) with distinct endpoints $s_t \neq s_{t+1}$ and interiors $\intv(P_t) \subseteq V(O) \setminus A \subseteq M$.
+  Because no $P_t$ is good, condition~(3) fails for every $t$: $\sigma(P_t) \neq -\chi(s_t)\chi(s_{t+1})$, hence
+  \[
+    \chi(s_{t+1}) \;=\; \sigma(P_t)\,\chi(s_t) \qquad (0 \le t < r).
+  \]
+  Multiplying over $t = 0, \dots, r - 1$ gives
+  \[
+    \chi(s_0) \;=\; \Big(\prod_{t=0}^{r-1} \sigma(P_t)\Big)\chi(s_0) \;=\; \sigma(O)\,\chi(s_0) \;=\; -\chi(s_0),
+  \]
+  a contradiction (mechanized for all $r$ in Lean~4; see Table~\ref{tab:lean-cov}).
+
+  \item \emph{Subcase 2b: $|A| \le 1$.}
+  We construct a vertex $i \in S_C$ and a negative $(i,i)$-walk $W_i$ in $C$ satisfying $V(W_i) \setminus \{i\} \subseteq M$.
+  If $|A| = 1$, take $\{i\} = A$ and $W_i = O$ (starting and ending at $i$); then $V(W_i) \setminus \{i\} = V(O) \setminus A \subseteq M$.
+  If $A = \emptyset$ (so $V(O) \subseteq M$), let $Q$ be a shortest path in $C$ from $V(O)$ to $S_C$, starting at $q \in V(O)$ and ending at $i \in S_C$ (with length $0$ if $q = i \in V(O) \cap S_C \cap M$).
+  Then $V(Q) \setminus \{i\} \subseteq C \setminus S_C \subseteq M$, so $W_i := Q^{-1} \circ O \circ Q$ is a negative $(i,i)$-walk with $V(W_i) \setminus \{i\} \subseteq V(O) \cup (V(Q) \setminus \{i\}) \subseteq M$.
+
+  Now, if $c_i \ge 2$, then $W_i$ itself is a good walk, contradicting our assumption.
+  Hence $c_i = 1$.
+  By Theorem~\ref{thm:fibers}(b), $\sum_{w \in C} a_w \equiv \sum_{w \in C} a'_w \pmod 2$, so $\sum_{w \in S_C} c_w \equiv 0 \pmod 2$.
+  Since $c_i = 1$, the set $S_C \setminus \{i\}$ is nonempty.
+  Let $R$ be a shortest path in $C$ from $i$ to $S_C \setminus \{i\}$, ending at $j \in S_C \setminus \{i\}$.
+  Then $\intv(R) \subseteq C \setminus S_C \subseteq M$.
+  Consider the two $(i,j)$-walks $\pi_1 = R$ and $\pi_2 = W_i \circ R$.
+  We have $\intv(\pi_1) = \intv(R) \subseteq M$ and
+  \[
+    \intv(\pi_2) \;=\; (V(W_i) \cup V(R)) \setminus \{i,j\} \;\subseteq\; (V(W_i) \setminus \{i\}) \cup \intv(R) \;\subseteq\; M.
+  \]
+  Moreover, $\sigma(\pi_2) = \sigma(W_i)\sigma(R) = -\sigma(\pi_1)$, so $\pi_1$ and $\pi_2$ have opposite signs.
+  Therefore exactly one of $\pi_1, \pi_2$ satisfies $\sigma(\pi) = -\chi(i)\chi(j)$ and is a good walk, contradicting our assumption.
+\end{itemize}
+Thus a good walk always exists, so every nonzero binomial $u - v \in \Ical_{G,\sigma}$ is divisible by an element of $\Scal(\Ical_{G,\sigma})$.
+If $u - v \in \Gr(\Ical_{G,\sigma})$ is primitive, divisibility forces $u - v = g \in \Scal(\Ical_{G,\sigma})$.
+\end{proof}
+
+\begin{proposition}[$\Scal(\Ical_{G,\sigma}) \subseteq \Ucal(\Ical_{G,\sigma})$ via Universal $\{1,2,4\}$-Weights]\label{prop:S-in-U}
+Let $(G,\sigma)$ be a finite simple signed graph on $[n]$ and let $F$ be an arbitrary field.
+For every binomial $f = u - v \in \Scal(\Ical_{G,\sigma})$ associated with a minimal signed $(i,j)$-walk $\pi$ ($I = \intv(\pi)$), define the weight vector $w = w_{\pi,u,v} \in \{1,2,4\}^{2n}$ by:
+\begin{itemize}
+  \item for each $k \in I$: $w(t_k) = 1$ and $w(\bar{t}_k) = 4$, where $t_k \in \{x_k, y_k\}$ is the variable dividing $\gcd(u,v)$ at $k$ and $\bar{t}_k$ is the opposite variable at $k$;
+  \item for each endpoint $e \in \{i,j\}$: $w(z) = 2$ for the variable $z \in \{x_e, y_e\}$ dividing $u$, and $w(\bar{z}) = 1$ for the variable $\bar{z} \in \{x_e, y_e\}$ dividing $v$;
+  \item for each $k \in [n] \setminus (I \cup \{i,j\})$: $w(x_k) = w(y_k) = 1$.
+\end{itemize}
+Let $\succ_w$ be any monomial order refining $w$ (breaking ties by lexicographic order).
+Then $f \in \Gcal_{\succ_w}(\Ical_{G,\sigma}) \subseteq \Ucal(\Ical_{G,\sigma})$.
+\end{proposition}
+
+\begin{proof}
+First verify that $w$ is well defined: $I$ is disjoint from $\{i,j\}$, and when $i = j$ we have $\sigma(\pi) = -1$, so $u = x_i^2 \prod_{k \in I} t_k$, $v = y_i^2 \prod_{k \in I} t_k$ (or with $x_i, y_i$ swapped), assigning a single consistent weight $2$ to the $u$-variable and $1$ to the $v$-variable at $i$.
+By direct evaluation,
+\[
+  w(u) \;=\; 4 + |I| \;>\; 2 + |I| \;=\; w(v),
+\]
+so $u \succ_w v$ and $u \in \ini_{\succ_w}(\Ical_{G,\sigma})$.
+
+We prove that for every nonzero binomial $a - b \in \Ical_{G,\sigma}$ such that either $a$ strictly divides $u$ ($a \mid u$, $a \neq u$) or $a$ divides $v$ ($a \mid v$), we have $b \succ_w a$.
+Since $a \mid u$ or $a \mid v$, the vertex multidegree $\mathbf{d}(a) = \mathbf{d}(b)$ satisfies:
+(i) $V(b) = V(a) \subseteq I \cup \{i,j\}$;
+(ii) the total degree of $a$ (and $b$) on $\{i,j\}$ is at most $2$; and
+(iii) at every $k \in I$, $\deg_{t_k}(a) \le 1$ and $\deg_{\bar{t}_k}(a) = 0$.
+
+\emph{Case 1: $b$ differs from $a$ at some interior vertex $k \in I$.}
+Then $\deg_{\bar{t}_k}(b) \ge 1$ (in fact $= 1$), so vertex $k$ increases the weight by $4 - 1 = 3$.
+At every other interior vertex $k' \in I \setminus \{k\}$, $\deg_{\bar{t}_{k'}}(a) = 0$ implies the weight change from $a$ to $b$ is $3 \deg_{\bar{t}_{k'}}(b) \ge 0$.
+Exterior vertices contribute $0$.
+Across the endpoints $\{i,j\}$, every variable has weight in $\{1,2\}$ and the total endpoint degree is at most $2$, so the endpoint contribution to $w(b) - w(a)$ is at least $-2(2 - 1) = -2$.
+Therefore
+\[
+  w(b) - w(a) \;\ge\; 3 - 2 \;=\; 1 \;>\; 0,
+\]
+and hence $b \succ_w a$ (mechanized for all $n$ in Lean~4; see Table~\ref{tab:lean-cov}).
+
+\emph{Case 2: $b$ agrees with $a$ at every interior vertex $k \in I$.}
+Then $a$ and $b$ differ exclusively on $\{i,j\}$.
+By Theorem~\ref{thm:fibers}, $|a|_x \equiv |b|_x \pmod 2$, so the total number of variable occurrences that flip between $a$ and $b$ on $\{i,j\}$ is even and positive, hence at least $2$.
+Because $\deg_{\{i,j\}}(a) \le 2$, we must have $\deg_{\{i,j\}}(a) = 2$ and both endpoint occurrences must flip.
+Writing $u = u_0 \prod_{k \in I} t_k$ and $v = v_0 \prod_{k \in I} t_k$ with $\deg(u_0) = \deg(v_0) = 2$, it follows that there is a subset $J \subseteq I$ such that $a - b = (u_0 - v_0)\prod_{k \in J} t_k$ (if $a \mid u$) or $a - b = (v_0 - u_0)\prod_{k \in J} t_k$ (if $a \mid v$).
+Applying Proposition~\ref{prop:Gr-in-S} to $a - b \in \Ical_{G,\sigma}$, there exists a minimal signed $(i,j)$-walk $\pi'$ of sign $\sigma(\pi') = \sigma(\pi)$ whose interior satisfies $\intv(\pi') \subseteq J \subseteq I = \intv(\pi)$.
+By minimality of $\pi$ (Definition~\ref{def:min-path}(i)), $\intv(\pi')$ cannot be a proper subset of $I$; thus $J = I$.
+If $a \mid u$, this forces $a = u$, contradicting strict divisibility.
+If $a \mid v$, this forces $a = v$ and $b = u$, where $w(u) = 4 + |I| > 2 + |I| = w(v)$ gives $b = u \succ_w v = a$.
+
+Finally, evaluate $x_k = y_k = 1$ for all $k$: every generator of $\Ical_{G,\sigma}$ vanishes, so $\Ical_{G,\sigma}$ contains no monomials, and every element of $\Gcal_{\succ_w}(\Ical_{G,\sigma})$ is a monic binomial $p - q \in \Ical_{G,\sigma}$ with $p \succ_w q$.
+By our proof above, no strict divisor of $u$ can be the leading term of any binomial in $\Ical_{G,\sigma}$, so $u$ is a minimal generator of $\ini_{\succ_w}(\Ical_{G,\sigma})$.
+Let $u - v' \in \Gcal_{\succ_w}(\Ical_{G,\sigma})$ be the unique reduced Gr\"obner basis element with leading term $u$.
+Then $v' - v = (u - v) - (u - v') \in \Ical_{G,\sigma}$.
+If $v' \neq v$, then either $v \succ_w v'$ (contradicting our proof for $a = v$ dividing $v$) or $v' \succ_w v$ (contradicting that the tail $v'$ of $u - v' \in \Gcal_{\succ_w}(\Ical_{G,\sigma})$ is reduced modulo $\ini_{\succ_w}(\Ical_{G,\sigma})$).
+Hence $v' = v$ and $f = u - v \in \Gcal_{\succ_w}(\Ical_{G,\sigma}) \subseteq \Ucal(\Ical_{G,\sigma})$.
+\end{proof}
+
+\begin{theorem}[Complete Resolution of the Badiane-Burke-Sk\"oldberg Conjecture]\label{thm:main}
+For every finite simple signed graph $(G,\sigma)$ (connected or disconnected) and every field $F$ of arbitrary characteristic,
+\[
+  \Scal(\Ical_{G,\sigma}) \;=\; \Ucal(\Ical_{G,\sigma}) \;=\; \Gr(\Ical_{G,\sigma}).
+\]
+In particular, setting $\sigma \equiv -1$ resolves Conjecture~3.3 of Badiane, Burke, and Sk\"oldberg~\cite{BBS17} unconditionally: $\Scal(\Ical_G) = \Ucal(\Ical_G) = \Gr(\Ical_G)$ for every finite simple graph $G$ and every field $F$.
+\end{theorem}
+
+\begin{proof}
+Combining Propositions~\ref{prop:U-in-Gr}, \ref{prop:Gr-in-S}, and~\ref{prop:S-in-U} yields
+\[
+  \Scal(\Ical_{G,\sigma}) \;\subseteq\; \Ucal(\Ical_{G,\sigma}) \;\subseteq\; \Gr(\Ical_{G,\sigma}) \;\subseteq\; \Scal(\Ical_{G,\sigma}). \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Sharpness of the Weight $4$, Characteristic $2$, and $\Z$-Lifting]\label{rem:sharp-weight}
+Three structural features of Proposition~\ref{prop:S-in-U} merit note:
+\begin{enumerate}
+  \item \emph{Exact sharpness of $w(\bar{t}_k) = 4$:} With endpoint weights $\{1,2\}$, an interior weight $w(\bar{t}_k) = 3$ yields a worst-case margin $(3 - 1) - 2 = 0$ (verified in Lean~4 as \texttt{weight\_3\_boundary\_tie}), and $w(\bar{t}_k) = 2$ fails outright on the paw graph $L_{3,1}$ for $f = (x_4^2 - y_4^2)x_1 x_2 x_3$ under lex tie-breaking (verified in \texttt{tests/test\_verification.py}). Thus $4$ is the unique minimal integer ensuring universal strict dominance across all signed graphs; see Figure~\ref{fig:weights}.
+  \item \emph{Characteristic $2$:} Every step of Theorem~\ref{thm:fibers} and Theorem~\ref{thm:main} is characteristic-free. When $\operatorname{char} F = 2$, the antipodal binomials $u - v$ and $v - u$ coincide as $u + v$ simultaneously in $\Scal(\Ical_{G,\sigma})$, $\Ucal(\Ical_{G,\sigma})$, and $\Gr(\Ical_{G,\sigma})$, preserving the set equality while halving cardinalities relative to $\operatorname{char} F \neq 2$.
+  \item \emph{Integral lifting:} Every element of $\Gcal_{\succ_w}(\Ical_{G,\sigma})$ is a monic binomial with coefficients in $\{+1,-1\}$, so the basis lifts directly to a reduced Gr\"obner basis of $\Ical_{G,\sigma}$ over $\Z$.
+\end{enumerate}
+\end{remark}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{../figures/fig1_switching_and_weights.png}
+  \caption{(a) The universal $\{1,2,4\}$-weight assignment on the paw graph $L_{3,1}$ realizing the degree-$5$ binomial $f = (x_4^2 - y_4^2) x_1 y_2 x_3$ in the reduced Gr\"obner basis $\Gcal_{\succ_w}(\Ical_{L_{3,1}})$. (b) Exact worst-case interior-flip weight margin $(w(\bar{t}_k) - 1) - 2$ as a function of $w(\bar{t}_k)$, showing that $w(\bar{t}_k) = 4$ is the sharp minimal integer guaranteeing strict dominance.}
+  \label{fig:weights}
+\end{figure}
+
+\section{Sharp Degree Bound and Classification of Extremal Graphs}\label{sec:extremal}
+
+For ordinary binomial edge ideals $\Jcal_G$, every Graver basis element is squarefree of degree at most $n$.
+For parity and signed binomial edge ideals, negative closed walks introduce non-squarefree binomials $(x_i^2 - y_i^2)\prod_{k \in I} t_k$ whose degree can reach $n + 1$.
+Recall that the \emph{tadpole} (or \emph{lollipop}) graph $L_{r,\ell}$ ($r \ge 3$, $\ell \ge 0$) on $n = r + \ell$ vertices consists of an $r$-cycle $C_r$ with a path of length $\ell$ attached to one vertex of $C_r$ (so $L_{r,0} = C_r$ and $L_{3,1}$ is the paw graph).
+
+\begin{theorem}[Sharp Degree Bound and Complete Extremal Classification]\label{thm:degree}
+Let $(G,\sigma)$ be a finite simple signed graph on $n \ge 1$ vertices over an arbitrary field $F$.
+\begin{enumerate}
+  \item[(i)] Every binomial $f \in \Gr(\Ical_{G,\sigma}) = \Ucal(\Ical_{G,\sigma})$ satisfies $\deg(f) \le n + 1$.
+  \item[(ii)] If $(G,\sigma)$ is balanced, then every $f \in \Gr(\Ical_{G,\sigma})$ is squarefree with $\deg(f) \le n$. Moreover, for $n \ge 2$, $\max\deg(\Gr(\Ical_{G,\sigma})) = n$ if and only if $G \cong P_n$.
+  \item[(iii)] For parity binomial edge ideals ($\sigma \equiv -1$) on $n \ge 3$ vertices, $\max\deg(\Gr(\Ical_G)) = n + 1$ if and only if $G$ is an odd tadpole graph $L_{2k+1,\ell}$ with $k \ge 1$, $\ell \ge 0$, and $2k + 1 + \ell = n$. In particular, for every $n \ge 3$, there are exactly $\lfloor (n - 1)/2 \rfloor$ non-isomorphic graphs on $n$ vertices achieving $\max\deg(\Gr(\Ical_G)) = n + 1$.
+  \item[(iv)] By contrast, for general signed graphs $(G,\sigma)$ with mixed signs, chorded graphs can also attain degree $n + 1$: on $n = 4$ vertices, the graph $K_4 - e$ equipped with one negative triangle and one positive triangle has $\max\deg(\Gr(\Ical_{G,\sigma})) = 5 = n + 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:main}, every $f \in \Gr(\Ical_{G,\sigma})$ has a minimal-path signature $(\{i,j\}, s, I)$ with $\deg(f) = 2 + |I|$.
+Since $I \subseteq [n] \setminus \{i,j\}$, we have $|I| \le n - 1$ (if $i = j$) and $|I| \le n - 2$ (if $i \neq j$), immediately giving $\deg(f) \le n + 1$, which proves~(i).
+
+For~(ii), if $(G,\sigma)$ is balanced, no negative $(i,i)$-walk exists, so every signature has $i \neq j$, hence $f$ is squarefree and $\deg(f) = 2 + |I| \le n$.
+Equality $\deg(f) = n$ ($n \ge 2$) holds if and only if there exist distinct $i, j \in [n]$ with a minimal $(i,j)$-walk having $I = [n] \setminus \{i,j\}$.
+Since $(G,\sigma)$ is balanced, all $(i,j)$-walks share the same sign, so minimality means precisely that $G$ is connected and $i, j$ are disconnected in $G \setminus \{k\}$ for every $k \in [n] \setminus \{i,j\}$.
+A shortest $(i,j)$-path $P$ in $G$ must therefore visit all $n$ vertices (so $P$ is a Hamiltonian path), and $G$ cannot contain any chord of $P$ (which would bypass an interior vertex).
+Hence $G \cong P_n$.
+Conversely, on $P_n$ the unique path between the two leaves has $|I| = n - 2$ and yields degree $n$.
+
+For~(iii), let $\sigma \equiv -1$ and $n \ge 3$.
+If $G \cong L_{2k+1,\ell}$ ($2k+1+\ell = n$), let $i$ be the degree-$1$ tail leaf (when $\ell \ge 1$) or any vertex of $C_{2k+1}$ (when $\ell = 0$).
+Every odd $(i,i)$-walk in $L_{2k+1,\ell}$ must traverse both the stem and the unique odd cycle $C_{2k+1}$, visiting all $n$ vertices; deleting any $k \in [n] \setminus \{i\}$ either destroys the odd cycle or disconnects $i$ from it, leaving a bipartite connected component at $i$.
+Thus $(\{i,i\}, -1, [n] \setminus \{i\})$ is a minimal-path signature of degree $n + 1$.
+
+Conversely, suppose $\max\deg(\Gr(\Ical_G)) = n + 1$.
+Then there exists $i \in [n]$ such that $G$ has an odd $(i,i)$-walk, while for every $k \in [n] \setminus \{i\}$, the induced subgraph $G \setminus \{k\}$ has no odd $(i,i)$-walk (equivalently, the connected component of $i$ in $G \setminus \{k\}$ is bipartite).
+In particular, $G$ is connected and non-bipartite.
+Let $O$ be a shortest odd cycle in $G$ (of length $r = 2k + 1 \ge 3$), and let $P = (i = p_0, p_1, \dots, p_\ell = u)$ be a shortest path in $G$ from $i$ to $V(O)$ (with $\ell \ge 0$ and $V(P) \cap V(O) = \{u\}$).
+Since $P^{-1} \circ O \circ P$ is an odd $(i,i)$-walk supported on $V(O) \cup V(P)$, if any vertex $k \in [n] \setminus (V(O) \cup V(P))$ existed, $G \setminus \{k\}$ would contain $P^{-1} \circ O \circ P$, contradicting minimality.
+Hence $V(O) \cup V(P) = [n]$ and $r + \ell = n$.
+
+We now show $E(G) = E(O) \cup E(P)$.
+Suppose for contradiction that $e = \{a,b\} \in E(G) \setminus (E(O) \cup E(P))$ exists.
+\begin{itemize}
+  \item If $a, b \in V(O)$, then $e$ splits $O$ into two paths $Q_1, Q_2$ of opposite parity, so one of $Q_1 \cup \{e\}$ and $Q_2 \cup \{e\}$ is a strictly shorter odd cycle than $O$, contradicting the choice of $O$.
+  \item If $a, b \in V(P)$, then $e$ creates a strictly shorter path from $i$ to $u \in V(O)$ than $P$, contradicting the choice of $P$.
+  \item If $a = p_t \in V(P) \setminus \{u\}$ ($0 \le t \le \ell - 1$) and $b \in V(O) \setminus \{u\}$, then $t \le \ell - 2$ would give a path $(p_0,\dots,p_t,b)$ of length $t + 1 < \ell$ from $i$ to $V(O)$, impossible.
+  Thus $t = \ell - 1$, so $a = p_{\ell - 1}$ is adjacent to both $u$ and $b$ in $V(O)$.
+  The two arcs $Q_1, Q_2$ of $O$ between $u$ and $b$ have opposite parities, so the two cycles $C_1 = (a,u) \cup Q_1 \cup (b,a)$ and $C_2 = (a,u) \cup Q_2 \cup (b,a)$ have opposite parities; let $C^*$ be the odd one among $\{C_1, C_2\}$.
+  If $\{u,b\} \notin E(O)$, then both $Q_1$ and $Q_2$ contain interior vertices, so $C^*$ omits at least one vertex $k \in V(O) \setminus V(C^*)$, and $(p_0,\dots,p_{\ell-1}) \cup C^*$ yields an odd $(i,i)$-walk in $G \setminus \{k\}$, a contradiction.
+  If $\{u,b\} \in E(O)$, then $Q_2$ is the single edge $\{u,b\}$ and $C_2 = (a,u,b,a)$ is a $3$-cycle (hence odd, because $\sigma \equiv -1$!).
+  Since $|V(O)| = r \ge 3$, there exists a third vertex $w \in V(O) \setminus \{u,b\}$, and $(p_0,\dots,p_{\ell-1}) \cup C_2$ yields an odd $(i,i)$-walk in $G \setminus \{w\}$, again a contradiction.
+\end{itemize}
+Therefore $E(G) = E(O) \cup E(P)$, so $G \cong L_{2k+1,\ell}$.
+As $2k + 1$ ranges over odd integers in $\{3, 5, \dots, n\}$ (with $\ell = n - (2k+1) \ge 0$), there are precisely $\lfloor (n - 1)/2 \rfloor$ non-isomorphic graphs $L_{2k+1, n - 2k - 1}$.
+
+For~(iv), take $G = K_4 - e$ on $\{1,2,3,4\}$ with edges $\{1,2\}$ (sign $-1$), $\{2,3\}$ ($+1$), $\{3,1\}$ ($+1$), $\{4,1\}$ ($+1$), and $\{4,2\}$ ($-1$).
+Here the triangle $(4,1,2,4)$ has sign $(+1)(-1)(-1) = +1$ (balanced!), while $(1,2,3,1)$ and $(4,1,3,2,4)$ are negative.
+Deleting $1$ or $2$ leaves a tree; deleting $3$ leaves the balanced triangle $(4,1,2,4)$.
+Hence no proper induced subgraph containing $4$ has a negative $(4,4)$-walk, so $(\{4,4\}, -1, \{1,2,3\})$ is a minimal-path signature of degree $5 = n + 1$.
+\end{proof}
+
+\section{Exact Graver Cardinalities and the Unicyclic \texorpdfstring{$n^2$}{n\^{}2} Law}\label{sec:families}
+
+Using the signature partition from Section~\ref{sec:prelim} together with Theorem~\ref{thm:main}, we obtain exact closed-form Graver basis cardinalities for all major canonical graph families.
+
+\begin{theorem}[Exact Graver Cardinalities for Canonical Parity Families]\label{thm:families}
+Let $F$ be a field with $\operatorname{char} F \neq 2$ (for $\operatorname{char} F = 2$, divide every cardinality below by $2$).
+For the parity binomial edge ideal $\Ical_G$ ($\sigma \equiv -1$):
+\begin{enumerate}
+  \item[(i)] \textbf{Complete graphs ($n \ge 2$):}
+  $|\Gr(\Ical_{K_n})| = n(n - 1)(6n - 11)$.
+  \item[(ii)] \textbf{Trees $T$ and paths $P_n$ ($n \ge 2$):}
+  $|\Gr(\Ical_T)| = \sum_{\{i,j\} \subseteq V(T)} 2^{\operatorname{dist}_T(i,j)}$; in particular, we have $|\Gr(\Ical_{P_n})| = 2(2^n - n - 1)$.
+  \item[(iii)] \textbf{Complete bipartite graphs ($p, q \ge 1$):}
+  $|\Gr(\Ical_{K_{p,q}})| = 2pq(p + q - 1)$.
+  \item[(iv)] \textbf{Even cycles ($m \ge 2$):}
+  $|\Gr(\Ical_{C_{2m}})| = 4m(2^{2m - 2} - 1)$.
+  \item[(v)] \textbf{Odd cycles ($m \ge 1$):}
+  $|\Gr(\Ical_{C_{2m+1}})| = 2(2m + 1)(2^{2m + 1} - 1)$.
+  \item[(vi)] \textbf{Unicyclic non-bipartite graphs and odd tadpoles:}
+  Every connected unicyclic non-bipartite graph $G$ on $n \ge 3$ vertices has exactly $n^2$ minimal-path signatures (one odd and one even for each unordered pair $i < j$, plus one odd $(i,i)$-signature for each $i \in [n]$).
+  For the odd tadpole $L_{c,\ell}$ ($c \ge 3$ odd, $\ell \ge 0$),
+  \[
+    |\Gr(\Ical_{L_{c,\ell}})| \;=\; (\ell + 5)\, 2^{c + \ell} + (2c - 5)\, 2^c - 4 \cdot 2^{\ell} - 2(c + \ell) + 4.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Each signature $(\{i,j\}, s, I)$ contributes $2^{|I|+1}$ elements to $\Gr(\Ical_G) = \Scal(\Ical_G)$ when $\operatorname{char} F \neq 2$.
+
+\emph{(i) Complete graphs $K_n$.}
+As shown in~\cite[Lemma~3.4]{BBS17}, the minimal-path signatures of $K_n$ are: (a) $\binom{n}{2}$ edges $(\{i,j\}, -1, \emptyset)$ with $|I|=0$; (b) $\binom{n}{2}(n-2)$ length-$2$ paths $(\{i,j\}, +1, \{k\})$ with $|I|=1$; and (c) $n\binom{n-1}{2}$ triangles $(\{i,i\}, -1, \{k,\ell\})$ with $|I|=2$.
+Summing $2^{|I|+1}$ yields
+\begin{align*}
+  2\binom{n}{2} + 4\binom{n}{2}(n-2) + 8n\binom{n-1}{2}
+  &= n(n-1) + 2n(n-1)(n-2) + 4n(n-1)(n-2) \\
+  &= n(n-1)(6n - 11).
+\end{align*}
+
+\emph{(ii) Trees $T$ and paths $P_n$.}
+Every tree $T$ is bipartite and has a unique simple path between every unordered pair $\{i,j\}$, with interior size $\operatorname{dist}_T(i,j) - 1$; hence $|\Gr(\Ical_T)| = \sum_{\{i,j\}} 2^{\operatorname{dist}_T(i,j)}$.
+For $P_n$, there are $n - d$ pairs at distance $d$ ($1 \le d \le n - 1$), giving $\sum_{d=1}^{n-1} (n-d) 2^d = 2(2^n - n - 1)$.
+
+\emph{(iii) Complete bipartite graphs $K_{p,q} = (A \sqcup B, E)$.}
+Since $K_{p,q}$ is bipartite, no odd $(i,i)$-walk exists.
+Any pair across $A, B$ is connected by an edge ($pq$ signatures, $|I|=0$), which dominates all longer odd walks.
+Any pair within $A$ (respectively $B$) has a minimal even path of length $2$ through each $b \in B$ (respectively $a \in A$), giving $q\binom{p}{2} + p\binom{q}{2}$ signatures with $|I|=1$ (any longer even path strictly contains a length-$2$ interior).
+Thus $|\Gr(\Ical_{K_{p,q}})| = 2pq + 4q\binom{p}{2} + 4p\binom{q}{2} = 2pq(p + q - 1)$.
+
+\emph{(iv) Even cycles $C_{2m}$.}
+Since $C_{2m}$ is bipartite, no $(i,i)$-signature exists.
+For every unordered pair $\{i,j\}$ at cyclic distance $d \in \{1,\dots,m\}$, the two simple arcs have the same parity (lengths $d$ and $2m - d$).
+When $d = 1$, the edge ($|I|=0$) dominates the complementary arc of length $2m - 1$; for $2 \le d \le m$, the two arcs have disjoint interiors, so both are minimal.
+Thus the minimal signatures are precisely the $2m$ undirected arcs of each length $\ell \in \{1,\dots,2m-2\}$ (each having $|I| = \ell - 1$), giving $2m \sum_{\ell=1}^{2m-2} 2^\ell = 4m(2^{2m-2} - 1)$.
+
+\emph{(v) Odd cycles $C_{2m+1}$.}
+For every unordered pair $\{i,j\}$, the two simple arcs have lengths $\ell$ and $2m + 1 - \ell$ of \emph{opposite} parities, so both are minimal for every $\ell \in \{1,\dots,2m\}$ (yielding $2m+1$ signatures of each interior size $\ell - 1$).
+In addition, each of the $2m + 1$ vertices $i$ has a unique minimal odd $(i,i)$-signature with interior $[2m+1] \setminus \{i\}$ of size $2m$.
+Summing gives $(2m+1)\sum_{\ell=1}^{2m+1} 2^\ell = 2(2m+1)(2^{2m+1} - 1)$.
+
+\emph{(vi) Unicyclic non-bipartite graphs and odd tadpoles.}
+Let $G$ be a connected unicyclic non-bipartite graph on $n \ge 3$ vertices, consisting of its unique odd cycle $C$ with vertex-disjoint rooted trees $T_v$ ($v \in V(C)$) attached.
+For $w \in [n]$, let $r(w) \in V(C)$ be the root of the tree containing $w$.
+For each $i \in [n]$, any odd $(i,i)$-walk must traverse $P_T(i, r(i))$ and $C$, yielding a unique minimal odd signature with interior $(V(C) \cup V(P_T(i, r(i)))) \setminus \{i\}$.
+For any unordered pair $i < j$: if $r(i) = r(j) = v$, the unique tree path $P_T(i,j)$ is the unique minimal walk of its parity, while any walk of opposite parity must also traverse $C$, yielding a unique minimal interior $(V(C) \cup V(P_T(i,v)) \cup V(P_T(j,v))) \setminus \{i,j\}$; if $r(i) \neq r(j)$, the two arcs of $C$ between $r(i)$ and $r(j)$ have opposite parities, yielding exactly one minimal signature of each parity (traversing the opposite arc plus all of $C$ produces a strictly larger interior).
+Hence the total number of minimal-path signatures is $n + 2\binom{n}{2} = n^2$.
+
+For the odd tadpole $L_{c,\ell}$ (cycle $C_c$ rooted at $v_0$ with tail vertices $t_1,\dots,t_\ell$ at distances $1,\dots,\ell$ from $v_0$), summing $2^{|I|+1}$ over the $n^2$ signatures decomposes into six exact parts:
+\begin{enumerate}
+  \item Both endpoints on $C_c$ (including $i = j$): $2c(2^c - 1)$ by~(v).
+  \item Tail-to-tail direct paths ($1 \le a < b \le \ell$, $|I| = b - a - 1$): $\sum_{1 \le a < b \le \ell} 2^{b-a} = 2(2^\ell - \ell - 1)$.
+  \item Tail-to-tail cycle-visiting paths ($1 \le a < b \le \ell$, $|I| = c + b - 2$): $2^{c-1}\sum_{b=2}^{\ell} (b-1) 2^b = 2^{c-1}((\ell - 2)2^{\ell+1} + 4)$.
+  \item Tail odd closed walks ($1 \le a \le \ell$, $|I| = c + a - 1$): $\sum_{a=1}^{\ell} 2^{c+a} = 2^{c+1}(2^\ell - 1)$.
+  \item Root-to-tail pairs ($v_0$ to $t_a$, $1 \le a \le \ell$, interiors of sizes $a - 1$ and $c + a - 2$): $(2 + 2^c)(2^\ell - 1)$.
+  \item Non-root cycle vertex $w \in C_c \setminus \{v_0\}$ to $t_a$ ($1 \le a \le \ell$): the two arcs from $w$ to $v_0$ have lengths $d$ and $c - d$ ($1 \le d \le c - 1$), giving interiors of sizes $d + a - 1$ and $c - d + a - 1$; summing over all $w \in C_c \setminus \{v_0\}$ and $1 \le a \le \ell$ gives $8(2^{c-1} - 1)(2^\ell - 1)$.
+\end{enumerate}
+Adding the six expressions and collecting powers of $2$ gives $(\ell + 5)2^{c+\ell} + (2c - 5)2^c - 4 \cdot 2^\ell - 2(c + \ell) + 4$.
+(All algebraic summation identities in parts~(i) through~(vi) are mechanized in Lean~4.)
+\end{proof}
+
+For $L_{3,1}$ (the paw graph, $c = 3, \ell = 1$), Theorem~\ref{thm:families}(vi) yields $6 \cdot 16 + 1 \cdot 8 - 8 - 8 + 4 = 92$, matching~\cite[Example~2]{BBS17}.
+Comparing Theorem~\ref{thm:families}(iv) and~(v) shows that at equal $n$, odd cycles amplify the Graver basis size over even cycles by a factor $(2^n - 1)/(2^{n-2} - 1) \to 4$, while $|\Gr(\Ical_{K_n})|/|\Gr(\Jcal_{K_n})| = 6n - 11$; see Table~\ref{tab:families} and Figure~\ref{fig:scaling}.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Exact Graver basis cardinalities $|\Gr(\Ical_{G,\sigma})|$ ($\operatorname{char} F \neq 2$; halve for $\operatorname{char} F = 2$), canonical minimal-path signature counts, and maximum degrees for selected parity and signed graphs verified directly in \texttt{verify/verify\_zero\_float.py}.}
+  \label{tab:families}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Graph $(G,\sigma)$ & Vertices $n$ & Signatures & $|\Gr(\Ical_{G,\sigma})|$ ($\operatorname{char} F \neq 2$) & $\max\deg$ \\
+    \midrule
+    $K_3 = C_3 = L_{3,0}$ (parity) & 3 & 9 & 42 & 4 \\
+    $C_4 = K_{2,2}$ (parity) & 4 & 8 & 24 & 3 \\
+    Paw $L_{3,1}$ (parity, \cite[Ex.~2]{BBS17}) & 4 & 16 & 92 & 5 \\
+    $K_4 - e$ (parity) & 4 & 20 & 98 & 4 \\
+    $K_4$ (parity) & 4 & 30 & 156 & 4 \\
+    $C_4$ unbalanced ($1$ negative edge) & 4 & 16 & 120 & 5 \\
+    $K_4 - e$ signed ($1$ neg.\ + $1$ pos.\ $\triangle$) & 4 & 16 & 86 & 5 \\
+    $C_5 = L_{5,0}$ (parity) & 5 & 25 & 310 & 6 \\
+    Bowtie (parity, two $C_3$ sharing a vertex) & 5 & 38 & 260 & 5 \\
+    $L_{3,2}$ (parity) & 5 & 25 & 210 & 6 \\
+    $K_5$ (parity) & 5 & 70 & 380 & 4 \\
+    $C_6$ (parity) & 6 & 24 & 180 & 5 \\
+    $L_{3,3}$ (parity) & 6 & 36 & 480 & 7 \\
+    $K_6$ (parity) & 6 & 135 & 750 & 4 \\
+    $P_7$ (parity) & 7 & 21 & 240 & 7 \\
+    $C_7 = L_{7,0}$ (parity) & 7 & 49 & 1778 & 8 \\
+    $C_8$ (parity) & 8 & 48 & 1008 & 7 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{../figures/fig2_graver_scaling.png}
+  \caption{(a) Exact logarithmic growth of $|\Gr(\Ical_G)|$ ($\operatorname{char} F \neq 2$) across canonical parity graph families for $3 \le n \le 12$, illustrating the exponential separation between odd cycles $C_{2m+1}$, odd tadpoles $L_{3,n-3}$, even cycles $C_{2m}$, paths $P_n$, and the polynomial complete-graph family $K_n$. (b) Complete-graph parity amplification ratio $|\Gr(\Ical_{K_n})|/|\Gr(\Jcal_{K_n})| = 6n - 11$ (left axis) and equal-$n$ odd-to-even cycle factor $(2^n-1)/(2^{n-2}-1) \to 4$ (right axis).}
+  \label{fig:scaling}
+\end{figure}
+
+\section{Conclusion}\label{sec:conclusion}
+
+We have completely and unconditionally resolved Conjecture~3.3 of Badiane, Burke, and Sk\"oldberg~\cite{BBS17} for every finite simple graph $G$ and every field $F$ of arbitrary characteristic, embedding both ordinary and parity binomial edge ideals into the unified framework of signed binomial edge ideals $\Ical_{G,\sigma}$.
+The exact characteristic-free fiber theorem (Theorem~\ref{thm:fibers}), the sign-transport negative-cycle contradiction and universal $\{1,2,4\}$-weight Gr\"obner realization (Theorem~\ref{thm:main}), the sharp degree-$(n+1)$ classification of odd tadpole graphs (Theorem~\ref{thm:degree}), and the exact canonical cardinality laws (Theorem~\ref{thm:families}) together provide a complete structural description of the universal Gr\"obner and Graver bases of all parity and signed binomial edge ideals.
+
+\appendix
+
+\section{Reproducibility, Computational Coverage, and Lean~4 Mechanization}\label{app:repro}
+
+The companion MIT-licensed repository (\texttt{parity-signed-binomial-edge-graver}) contains five independent verification layers whose exact coverage is summarized in Tables~\ref{tab:script-cov} and~\ref{tab:lean-cov}.
+All scripts enforce LF line endings (\texttt{.gitattributes}) and are checked against \texttt{SHA256SUMS} in continuous integration.
+
+\begin{table}[htbp]
+  \centering\scriptsize
+  \caption{Exact verification scope of each computational artifact in the companion repository.}
+  \label{tab:script-cov}
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{11.0cm} @{}}
+    \toprule
+    Artifact & Exact verified scope \\
+    \midrule
+    \texttt{verify/verify\_zero\_float.py} &
+      AST self-audit strictly \texttt{(0,0,0)} (zero float literals, zero float/round calls, zero float-module imports).
+      Verifies: (1) Theorem~\ref{thm:fibers} and Corollary~\ref{cor:hilbert}(i) on 17 multidegree fibers across 7 signed/parity/disconnected graphs;
+      (2) Proposition~\ref{prop:S-in-U} directly via SymPy exact reduced Gr\"obner bases over both $\Q$ and $\F_2$ for every element of $\Scal(\Ical_{G,\sigma})$ on 10 signed/parity graphs (4- and 5-vertex, including $L_{3,1}$ with 92 signed / 46 $\F_2$ binomials, $C_5$ with 310, bowtie with 260, signed $K_4-e$ with 86);
+      (3) exact independent Graver census $\Gr(\Ical_{G,\sigma}) = \Scal(\Ical_{G,\sigma})$ across all multidegrees of degree $\le n+1$ ($d_i \le 2$) on 4 four-vertex graphs;
+      (4) Theorem~\ref{thm:degree}(iii) exhaustively across all 141 non-isomorphic connected graphs on $n = 3, 4, 5, 6$ vertices ($2 + 6 + 21 + 112 = 141$, exact extremal counts $1, 1, 2, 2$);
+      (5) Theorem~\ref{thm:families} on $K_n$ ($2 \le n \le 6$), $P_n$ ($2 \le n \le 7$), $K_{p,q}$ ($1 \le p \le q \le 4$), $C_{2m}$ ($m = 2, 3, 4$), $C_{2m+1}$ ($m = 1, 2, 3$), $L_{c,\ell}$ ($c \in \{3,5\}$, $0 \le \ell \le 4$), and 5 additional unicyclic non-bipartite graphs. \\
+    \midrule
+    \texttt{verify/hp\_check.py} &
+      60-digit \texttt{mpmath} check of $|\Gr(\Ical_{K_n})|/|\Gr(\Jcal_{K_n})| = 6n - 11$, exact adjacent and equal-$n$ cycle ratios approaching $8$ and $4$, exact tadpole normalized ratios for $c \in \{3,5,7\}$, $\ell = 180$ and $c = \ell = 175$, and reference count $92$ (46 in $\F_2$) on $L_{3,1}$ (\texttt{HP\_ALL\_PASS}). \\
+    \midrule
+    \texttt{tests/test\_verification.py} &
+      7 \texttt{pytest -W error} checks, including 4 adversarial negative controls: non-minimal walk excluded from $\Gcal_{\succ_w}$, wrong-parity binomial excluded from $\Ical_{K_2}$, insufficient weight $w(\bar{t}_k)=2$ failing to realize $(x_4^2-y_4^2)x_1 x_2 x_3$ on $L_{3,1}$, and parity versus signed $K_4 - e$ degree separation ($4$ vs.\ $5$). \\
+    \midrule
+    \texttt{verify/check\_tex\_parity.py} &
+      Parses every numerical cell of Table~\ref{tab:families} in \texttt{paper/main.tex} and verifies exact integer equality against \texttt{verify/results.json}. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering\scriptsize
+  \caption{Pure-\texttt{Init} Lean~4.36.0 mechanization in \texttt{lean/} (\texttt{-DwarningAsError=true}, zero \texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, or \texttt{Classical.choice}, verified by \texttt{AuditAxioms.lean} and \texttt{leanchecker}).}
+  \label{tab:lean-cov}
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{6.6cm} >{\raggedright\arraybackslash}p{5.5cm} >{\raggedright\arraybackslash}p{3.1cm} @{}}
+    \toprule
+    Lean~4 Declaration(s) & Mathematical Content & Axioms \\
+    \midrule
+    \texttt{signedStep\_preserves\_vertexDegs},\\
+    \texttt{signedReach\_preserves\_vertexDegs} &
+      All-$n$ vertex-multidegree invariance of arbitrary signed edge-swap chains (Theorem~\ref{thm:fibers}). &
+      $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+    \texttt{signedStep\_preserves\_x\_parity},\\
+    \texttt{signedReach\_preserves\_x\_parity} &
+      All-$n$ total $x$-degree mod-$2$ invariance of arbitrary signed swap chains (Theorem~\ref{thm:fibers}). &
+      $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+    \texttt{balanced\_signedStep\_preserves\_switchedX},\\
+    \texttt{balanced\_signedReach\_preserves\_switchedX} &
+      All-$n$ switched $x$-count invariance on every balanced signed graph (Theorem~\ref{thm:fibers}). &
+      $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+    \texttt{negative\_cycle\_no\_consistent\_labeling} &
+      All-$r$ sign-transport impossibility around any negative cycle (Proposition~\ref{prop:Gr-in-S}). &
+      $\subseteq \{\texttt{propext}\}$ \\
+    \texttt{universal\_weight\_124\_interior\_flip\_dominance} &
+      All-$n$ universal $\{1,2,4\}$-weight interior-flip strict dominance $w(b) \ge w(a) + 1$ (Proposition~\ref{prop:S-in-U}). &
+      $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+    \texttt{universal\_weight\_124\_endpoint\_strict},\\
+    \texttt{weight\_3\_boundary\_tie} &
+      All-$m$ strict endpoint gap $4 + m > 2 + m$ and exact zero-gap boundary tie at weight $3$ (Remark~\ref{rem:sharp-weight}). &
+      $\emptyset$ \\
+    \texttt{unicyclic\_signature\_count},\\
+    \texttt{complete\_graph\_graver\_formula},\\
+    \texttt{complete\_bipartite\_graver\_formula},\\
+    \texttt{geomSum2\_closed}, \texttt{pathGraverSum\_closed},\\
+    \texttt{tailCycleSum\_closed}, \texttt{even\_cycle\_graver\_formula},\\
+    \texttt{odd\_cycle\_graver\_formula} &
+      All-$n$ / all-$m$ / all-$p,q$ algebraic summation identities underlying Theorem~\ref{thm:families}. &
+      $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
+    15 \texttt{ref\_*} exact integer certificates\\
+    (\texttt{ref\_paw4\_is\_92}, \dots, \texttt{ref\_P7\_is\_240}) &
+      Exact evaluation certificates for canonical Table~\ref{tab:families} entries. &
+      $\emptyset$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent\textbf{Reproduction commands.}
+From the repository root:
+{\small
+\begin{verbatim}
+python verify/verify_zero_float.py
+python verify/hp_check.py
+pytest -W error -v tests/
+python verify/check_tex_parity.py
+sha256sum --check SHA256SUMS
+cd lean && lake build && lake env lean AuditAxioms.lean
+cd lean && lake env leanchecker ParityBinomialEdgeGraver
+\end{verbatim}
+}
+
+\begin{thebibliography}{10}
+
+\bibitem{BBS17}
+M.~Badiane, I.~Burke, and E.~Sk\"oldberg,
+\emph{The universal Gr\"obner basis of a binomial edge ideal},
+Electron.\ J.\ Combin.\ \textbf{24}(4) (2017), Paper \#P4.11, 12~pp.,
+\texttt{arXiv:1601.04575}.
+
+\bibitem{CTV15}
+H.~Charalambous, A.~Thoma, and M.~Vladoiu,
+\emph{Binomial fibers and indispensable binomials},
+J.\ Symbolic Comput.\ \textbf{74} (2016), 578-591,
+\texttt{arXiv:1405.7885}.
+
+\bibitem{HHHKR10}
+J.~Herzog, T.~Hibi, F.~Hreinsd\'ottir, T.~Kahle, and J.~Rauh,
+\emph{Binomial edge ideals and conditional independence statements},
+Adv.\ in Appl.\ Math.\ \textbf{45}(3) (2010), 317-333.
+
+\bibitem{HMMW15}
+J.~Herzog, A.~Macchia, S.~Saeedi~Madani, and V.~Welker,
+\emph{On the ideal of orthogonal representations of a graph in $\mathbb{R}^2$},
+Adv.\ in Appl.\ Math.\ \textbf{71} (2015), 146-173.
+
+\bibitem{HK20}
+D.~T.~Hoang and T.~Kahle,
+\emph{Hilbert-Poincar\'e series of parity binomial edge ideals and permanental ideals of complete graphs},
+Collect.\ Math.\ \textbf{71} (2020), 407-420,
+\texttt{arXiv:2003.00977}.
+
+\bibitem{KSW16}
+T.~Kahle, C.~Sarmiento, and T.~Windisch,
+\emph{Parity binomial edge ideals},
+J.\ Algebraic Combin.\ \textbf{44}(1) (2016), 99-117,
+\texttt{arXiv:1503.00584}.
+
+\bibitem{Oht11}
+M.~Ohtani,
+\emph{Graphs and ideals generated by some $2$-minors},
+Comm.\ Algebra \textbf{39}(3) (2011), 905-917.
+
+\bibitem{Phe20}
+P.~Phelan,
+\emph{Parity binomial edge ideals with pure resolutions},
+\texttt{arXiv:2011.07983} (2020).
+
+\bibitem{Stu96}
+B.~Sturmfels,
+\emph{Gr\"obner Bases and Convex Polytopes},
+University Lecture Series, Vol.~8, Amer.\ Math.\ Soc., Providence, RI, 1996.
+
+\bibitem{Zas82}
+T.~Zaslavsky,
+\emph{Signed graphs},
+Discrete Appl.\ Math.\ \textbf{4}(1) (1982), 47-74.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,54 @@
+name: Verification and Lean 4 CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  python-and-checksums:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install sympy mpmath pytest
+      - name: Verify SHA256SUMS
+        run: sha256sum --check SHA256SUMS
+      - name: Run zero-float exact algebraic verification
+        run: python verify/verify_zero_float.py
+      - name: Run 60-digit mpmath checks
+        run: python verify/hp_check.py
+      - name: Run pytest with warnings as errors
+        run: pytest -W error -v tests/
+      - name: Run LaTeX table parity and prose hygiene audit
+        run: python verify/check_tex_parity.py
+
+  lean4-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build, audit axioms, and run leanchecker
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean AuditAxioms.lean > axioms.out
+          cat axioms.out
+          python3 -c '
+          import pathlib, sys
+          txt = pathlib.Path("axioms.out").read_text()
+          src = pathlib.Path("ParityBinomialEdgeGraver.lean").read_text()
+          for bad in ("sorry", "admit", "native_decide", "axiom ", "Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler"):
+              if bad in txt or (bad in ("sorry", "admit", "native_decide", "axiom ") and bad in src):
+                  print("FORBIDDEN TOKEN FOUND:", bad)
+                  sys.exit(1)
+          print("LEAN_AXIOM_AUDIT_PASS")
+          '
+          lake env leanchecker ParityBinomialEdgeGraver

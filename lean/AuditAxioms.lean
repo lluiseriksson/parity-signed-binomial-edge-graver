@@ -1,0 +1,35 @@
+import ParityBinomialEdgeGraver
+
+#print axioms ParityBinomialEdgeGraver.signedStep_preserves_vertexDegs
+#print axioms ParityBinomialEdgeGraver.signedReach_preserves_vertexDegs
+#print axioms ParityBinomialEdgeGraver.signedStep_preserves_x_parity
+#print axioms ParityBinomialEdgeGraver.signedReach_preserves_x_parity
+#print axioms ParityBinomialEdgeGraver.balanced_signedStep_preserves_switchedX
+#print axioms ParityBinomialEdgeGraver.balanced_signedReach_preserves_switchedX
+#print axioms ParityBinomialEdgeGraver.negative_cycle_no_consistent_labeling
+#print axioms ParityBinomialEdgeGraver.universal_weight_124_interior_flip_dominance
+#print axioms ParityBinomialEdgeGraver.universal_weight_124_endpoint_strict
+#print axioms ParityBinomialEdgeGraver.weight_3_boundary_tie
+#print axioms ParityBinomialEdgeGraver.unicyclic_signature_count
+#print axioms ParityBinomialEdgeGraver.complete_graph_graver_formula
+#print axioms ParityBinomialEdgeGraver.complete_bipartite_graver_formula
+#print axioms ParityBinomialEdgeGraver.geomSum2_closed
+#print axioms ParityBinomialEdgeGraver.pathGraverSum_closed
+#print axioms ParityBinomialEdgeGraver.tailCycleSum_closed
+#print axioms ParityBinomialEdgeGraver.even_cycle_graver_formula
+#print axioms ParityBinomialEdgeGraver.odd_cycle_graver_formula
+#print axioms ParityBinomialEdgeGraver.ref_paw4_is_92
+#print axioms ParityBinomialEdgeGraver.ref_K3_is_42
+#print axioms ParityBinomialEdgeGraver.ref_K4_is_156
+#print axioms ParityBinomialEdgeGraver.ref_K5_is_380
+#print axioms ParityBinomialEdgeGraver.ref_K6_is_750
+#print axioms ParityBinomialEdgeGraver.ref_C4_is_24
+#print axioms ParityBinomialEdgeGraver.ref_C5_is_310
+#print axioms ParityBinomialEdgeGraver.ref_C6_is_180
+#print axioms ParityBinomialEdgeGraver.ref_C7_is_1778
+#print axioms ParityBinomialEdgeGraver.ref_C8_is_1008
+#print axioms ParityBinomialEdgeGraver.ref_L32_is_210
+#print axioms ParityBinomialEdgeGraver.ref_L33_is_480
+#print axioms ParityBinomialEdgeGraver.ref_L34_is_1086
+#print axioms ParityBinomialEdgeGraver.ref_L51_is_528
+#print axioms ParityBinomialEdgeGraver.ref_P7_is_240
