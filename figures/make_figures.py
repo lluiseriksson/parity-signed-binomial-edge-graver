@@ -60,7 +60,7 @@ def make_fig1(out_path):
         1.52, -0.58,
         r"Target: $f = (x_4^2 - y_4^2)\,x_1 y_2 x_3 \in \mathcal{G}_{\succ_w}(\mathcal{I}_{L_{3,1}})$"
         "\n"
-        r"$w(u) = 7 > 5 = w(v)$;   parity ($r+s$ even) forces $2r - s \geq +1$",
+        r"$w(u) = 7 > 5 = w(v)$;   $r \geq 1,\, s \leq 2,\, r+s$ even $\Rightarrow 2r - s \geq +1$",
         ha="center", va="center", fontsize=8.6,
         bbox=dict(boxstyle="round,pad=0.38", facecolor="#f8fafc", edgecolor="#94a3b8"),
     )

@@ -9,6 +9,7 @@
 \usepackage{array}
 \usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage[hyphens]{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{microtype}
 
@@ -53,11 +54,11 @@
 \begin{abstract}
 Let $G$ be a finite simple graph on $[n] = \{1,\dots,n\}$ and let $F$ be an arbitrary field.
 Badiane, Burke, and Sk\"oldberg (\emph{Electron.\ J.\ Combin.}\ 24(4), 2017, P4.11) proved that the universal Gr\"obner basis $\Ucal(\Jcal_G)$ and the Graver basis $\Gr(\Jcal_G)$ of the ordinary binomial edge ideal $\Jcal_G = \langle x_i y_j - y_i x_j : \{i,j\} \in E(G) \rangle$ coincide, and conjectured (Conjecture~3.3) that the analogous equality $\Scal(\Ical_G) = \Ucal(\Ical_G) = \Gr(\Ical_G)$ holds for the parity binomial edge ideal $\Ical_G = \langle x_i x_j - y_i y_j : \{i,j\} \in E(G) \rangle$, where $\Scal(\Ical_G)$ is the set of minimal-path binomials.
-Prior to this work, the conjecture was known only for complete graphs $K_n$ and (by coordinate involution) bipartite graphs.
+The previously established principal cases were complete graphs $K_n$ and, by coordinate involution, bipartite graphs.
 
 We resolve the Badiane-Burke-Sk\"oldberg Conjecture unconditionally in full generality by proving a unified theorem for all finite simple signed graphs $(G,\sigma)$ ($\sigma : E(G) \to \{+1,-1\}$) and their signed binomial edge ideals $\Ical_{G,\sigma}$ over every field $F$ of arbitrary characteristic (including $\operatorname{char} F = 2$).
 First, we establish an exact characteristic-free fiber theorem characterizing when $u - v \in \Ical_{G,\sigma}$ in terms of Zaslavsky balance on the connected components of $G[\supp(\mathbf{d})]$, yielding a closed formula for the $\N^n$-graded Hilbert function of $S/\Ical_{G,\sigma}$.
-Second, we prove $\Scal(\Ical_{G,\sigma}) = \Ucal(\Ical_{G,\sigma}) = \Gr(\Ical_{G,\sigma})$ for every finite simple signed graph $(G,\sigma)$ and every field $F$: the inclusion $\Gr(\Ical_{G,\sigma}) \subseteq \Scal(\Ical_{G,\sigma})$ follows from a sign-transport parity contradiction along negative cycles combined with shortest-path extraction in balanced components, while the inclusion $\Scal(\Ical_{G,\sigma}) \subseteq \Ucal(\Ical_{G,\sigma})$ is realized constructively by an explicit $\{1,2,3\}$-weight monomial order whose interior weight $3$ is sharp among integers (using the swap-parity invariant).
+Second, we prove $\Scal(\Ical_{G,\sigma}) = \Ucal(\Ical_{G,\sigma}) = \Gr(\Ical_{G,\sigma})$ for every finite simple signed graph $(G,\sigma)$ and every field $F$: the inclusion $\Gr(\Ical_{G,\sigma}) \subseteq \Scal(\Ical_{G,\sigma})$ follows from a sign-transport parity contradiction along negative cycles combined with shortest-path extraction in balanced components, while the inclusion $\Scal(\Ical_{G,\sigma}) \subseteq \Ucal(\Ical_{G,\sigma})$ is realized constructively by an explicit $\{1,2,3\}$-weight monomial order whose opposite-interior weight $3$ is sharp among integers (under the unit selected-interior and $\{1,2\}$ endpoint normalization across arbitrary tie-breaking refinements, using the swap-parity invariant).
 Third, we prove the sharp elementwise degree bound $\deg(f) \le n + 1$ for all $f \in \Gr(\Ical_{G,\sigma})$ on $n$ vertices (adopting $\max\deg(\emptyset) = 0$ for edgeless graphs), show that for parity binomial edge ideals ($\sigma \equiv -1$, $n \ge 3$) equality $\max\deg(\Gr(\Ical_G)) = n + 1$ holds if and only if $G$ is an odd tadpole (lollipop) graph $L_{2k+1,\ell}$ (exactly $\lfloor (n-1)/2 \rfloor$ extremal graphs per $n$), and contrast this with a chorded signed $K_4 - e$ attaining degree $n + 1$.
 Fourth, we derive exact closed-form Graver cardinalities for complete graphs, trees, paths, complete bipartite graphs, even and odd cycles, odd tadpoles, and an exact $n^2$ minimal-path signature law for all connected unicyclic non-bipartite graphs.
 Supporting swap-invariance lemmas, the abstract negative-cycle contradiction, the parity-constrained $\{1,2,3\}$-weight dominance lemma, the algebraic summation identities, and closed reference evaluations are verified in pure-\texttt{Init} Lean~4.36.0 (34 audited declarations, standard axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$), alongside an exact zero-float SymPy verification suite over both $\Q$ and $\F_2$.
@@ -211,7 +212,7 @@ If $(C,\sigma|_C)$ is balanced with switching $\varepsilon$, applying the switch
 
 \emph{Sufficiency.}
 Choose a spanning tree $T$ of $C$.
-Since $T$ is acyclic, $(T, \sigma|_T)$ is balanced; after applying a vertex switching $\tau_U$ on $C$ (which preserves both the hypotheses and the conclusion), we may assume without loss of generality that $\sigma(e) = +1$ for every $e \in E(T)$.
+Since $T$ is acyclic, $(T, \sigma|_T)$ is balanced; after applying a vertex switching $\tau_U$ on $C$ (which preserves both the hypotheses and the conclusion, since $|\tau_U(u)|_x \equiv |u|_x + \sum_{w \in U} d_w \pmod 2$ and $u, v$ share multidegree $\mathbf{d}$), we may assume without loss of generality that $\sigma(e) = +1$ for every $e \in E(T)$.
 
 \emph{Step 1 (Spanning tree lemma).}
 We first prove by induction on $|V(T)| \ge 1$ that any two monomials $u, v$ on $T$ with multidegree $\mathbf{d} \ge \mathbf{1}$ and equal total $x$-degree $\sum_{w \in T} a_w = \sum_{w \in T} a'_w$ satisfy $u - v \in \Ical_{T,+1}$.
@@ -297,8 +298,8 @@ Consequently, $\Gr(\Ical_{G,\sigma}) \subseteq \Scal(\Ical_{G,\sigma})$.
 \begin{proof}
 Write $u = m u_0$ and $v = m v_0$, where $m = \gcd(u,v)$ and $\gcd(u_0, v_0) = 1$.
 Let $W = V(u) = V(v)$, $M = V(m)$, and $S_0 = V(u_0) = V(v_0)$.
-For each $w \in S_0$, since $\gcd(u_0, v_0) = 1$ and $\mathbf{d}(u_0) = \mathbf{d}(v_0)$, there is a positive integer $c_w \ge 1$ such that either ($x_w^{c_w} \mid u_0$ and $y_w^{c_w} \mid v_0$) or ($y_w^{c_w} \mid u_0$ and $x_w^{c_w} \mid v_0$).
-Define the sign labeling $\chi : S_0 \to \{+1,-1\}$ by $\chi(w) = +1$ in the first case ($x \to y$) and $\chi(w) = -1$ in the second case ($y \to x$).
+For each $w \in S_0$, since $\gcd(u_0, v_0) = 1$ and $\mathbf{d}(u_0) = \mathbf{d}(v_0)$, define the exact residual exponent $c_w := d_w(u_0) = d_w(v_0) = |a_w - a'_w| \ge 1$; then either ($u_0$ has $x_w$-exponent $c_w$ and $v_0$ has $y_w$-exponent $c_w$) or ($u_0$ has $y_w$-exponent $c_w$ and $v_0$ has $x_w$-exponent $c_w$).
+Define the sign labeling $\chi : S_0 \to \{+1,-1\}$ by $\chi(w) = +1$ in the first case ($x \to y$) and $\chi(w) = -1$ in the second case ($y \to x$), so that $a_w - a'_w = \chi(w) c_w$ for all $w \in S_0$.
 Note that every vertex $w \in W \setminus S_0$ satisfies $a_w = a'_w$ and $b_w = b'_w$ with $a_w + b_w \ge 1$, so $W \setminus S_0 \subseteq M$.
 
 Because $u \neq v$ and $u - v \in \Ical_{G,\sigma}$, there is a connected component $C$ of $G[W]$ on which $u|_C \neq v|_C$; then $S_C := S_0 \cap C$ is nonempty, and by Theorem~\ref{thm:fibers}, $u|_C - v|_C \in \Ical_{C,\sigma|_C}$.
@@ -534,7 +535,7 @@ For the parity binomial edge ideal $\Ical_G$ ($\sigma \equiv -1$), the Graver ba
   \item[(i)] \textbf{Complete graphs ($n \ge 2$):}
   $|\Gr(\Ical_{K_n})| = n(n - 1)(6n - 11)$.
   \item[(ii)] \textbf{Trees $T$ and paths $P_n$ ($n \ge 2$):}
-  $|\Gr(\Ical_T)| = \sum_{\{i,j\} \subseteq V(T)} 2^{\operatorname{dist}_T(i,j)}$; in particular, we have $|\Gr(\Ical_{P_n})| = 2(2^n - n - 1)$.
+  $|\Gr(\Ical_T)| = \sum_{\{i,j\} \in \binom{V(T)}{2}} 2^{\operatorname{dist}_T(i,j)}$; in particular, we have $|\Gr(\Ical_{P_n})| = 2(2^n - n - 1)$.
   \item[(iii)] \textbf{Complete bipartite graphs ($p, q \ge 1$):}
   $|\Gr(\Ical_{K_{p,q}})| = 2pq(p + q - 1)$.
   \item[(iv)] \textbf{Even cycles ($m \ge 2$):}
@@ -605,7 +606,7 @@ Adding the six expressions and collecting powers of $2$ gives $(\ell + 5)2^{c+\e
 
 For $L_{3,1}$ (the paw graph, $c = 3, \ell = 1$), Theorem~\ref{thm:families}(vi) yields $6 \cdot 16 + 1 \cdot 8 - 8 - 8 + 4 = 92$, matching~\cite[Example~2]{BBS17}.
 For adjacent-order parity cycles, Theorem~\ref{thm:families}(iv) and~(v) give $|\Gr(\Ical_{C_{2m+1}})|/|\Gr(\Ical_{C_{2m}})| = \frac{2m+1}{2m} \frac{2^{2m+1}-1}{2^{2m-2}-1} \to 8$ as $m \to \infty$.
-Within the signed-graph framework, the exact proofs of parts~(iv) and~(v) also apply at every order $n \ge 3$ to a balanced signed $n$-cycle $(C_n, \sigma_+)$ (giving $|\Gr(\Ical_{C_n, \sigma_+})| = 2n(2^{n-2}-1)$) versus an unbalanced signed $n$-cycle $(C_n, \sigma_-)$ (giving $|\Gr(\Ical_{C_n, \sigma_-})| = 2n(2^n-1)$), yielding the exact same-order amplification ratio $|\Gr(\Ical_{C_n,\sigma_-})|/|\Gr(\Ical_{C_n,\sigma_+})| = (2^n - 1)/(2^{n-2} - 1) \to 4$, while $|\Gr(\Ical_{K_n})|/|\Gr(\Jcal_{K_n})| = 6n - 11$; see Table~\ref{tab:families} and Figure~\ref{fig:scaling}.
+Within the signed-graph framework, letting $\delta_F = 2$ if $\operatorname{char} F \neq 2$ and $\delta_F = 1$ if $\operatorname{char} F = 2$, the exact proofs of parts~(iv) and~(v) also apply at every order $n \ge 3$ to a balanced signed $n$-cycle $(C_n, \sigma_+)$ (giving $|\Gr(\Ical_{C_n, \sigma_+})| = \delta_F n(2^{n-2}-1)$) versus an unbalanced signed $n$-cycle $(C_n, \sigma_-)$ (giving $|\Gr(\Ical_{C_n, \sigma_-})| = \delta_F n(2^n-1)$), yielding the characteristic-independent same-order amplification ratio $|\Gr(\Ical_{C_n,\sigma_-})|/|\Gr(\Ical_{C_n,\sigma_+})| = (2^n - 1)/(2^{n-2} - 1) \to 4$, while $|\Gr(\Ical_{K_n})|/|\Gr(\Jcal_{K_n})| = 6n - 11$; see Table~\ref{tab:families} and Figure~\ref{fig:scaling}.
 
 \begin{table}[htbp]
   \centering\small
@@ -639,7 +640,7 @@ Within the signed-graph framework, the exact proofs of parts~(iv) and~(v) also a
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.98\linewidth]{../figures/fig2_graver_scaling.png}
-  \caption{(a) Exact logarithmic growth of $|\Gr(\Ical_G)|$ ($\operatorname{char} F \neq 2$) across canonical parity graph families for $3 \le n \le 12$, illustrating the exponential separation between odd cycles $C_{2m+1}$, odd tadpoles $L_{3,n-3}$, even cycles $C_{2m}$, paths $P_n$, and the polynomial complete-graph family $K_n$. (b) Complete-graph parity amplification ratio $|\Gr(\Ical_{K_n})|/|\Gr(\Jcal_{K_n})| = 6n - 11$ (left axis) and same-order unbalanced-to-balanced signed $n$-cycle ratio $|\Gr(\Ical_{C_n,\sigma_-})|/|\Gr(\Ical_{C_n,\sigma_+})| = (2^n-1)/(2^{n-2}-1) \to 4$ for $3 \le n \le 12$ (right axis).}
+  \caption{(a) Exact logarithmic growth of $|\Gr(\Ical_G)|$ ($\operatorname{char} F \neq 2$) across canonical parity graph families for $3 \le n \le 12$, contrasting the exponential families (odd cycles $C_{2m+1}$, odd tadpoles $L_{3,n-3}$, even cycles $C_{2m}$, and paths $P_n$) against the cubic complete-graph family $K_n$. (b) Complete-graph parity amplification ratio $|\Gr(\Ical_{K_n})|/|\Gr(\Jcal_{K_n})| = 6n - 11$ for $2 \le n \le 12$ (left axis) and same-order unbalanced-to-balanced signed $n$-cycle ratio $|\Gr(\Ical_{C_n,\sigma_-})|/|\Gr(\Ical_{C_n,\sigma_+})| = (2^n-1)/(2^{n-2}-1) \to 4$ for $3 \le n \le 12$ (right axis).}
   \label{fig:scaling}
 \end{figure}
 
@@ -652,7 +653,7 @@ The exact characteristic-free fiber theorem (Theorem~\ref{thm:fibers}), the sign
 
 \section{Reproducibility, Computational Coverage, and Lean~4 Mechanization}\label{app:repro}
 
-The companion MIT-licensed repository (\texttt{parity-signed-binomial-edge-graver}) contains five independent verification layers whose exact coverage is summarized in Tables~\ref{tab:script-cov} and~\ref{tab:lean-cov}.
+The companion MIT-licensed repository (\url{https://github.com/lluiseriksson/parity-signed-binomial-edge-graver}) contains five independent verification layers whose exact coverage is summarized in Tables~\ref{tab:script-cov} and~\ref{tab:lean-cov}.
 All scripts enforce LF line endings (\texttt{.gitattributes}) and are checked against \texttt{SHA256SUMS} in continuous integration.
 
 \begin{table}[htbp]
@@ -672,7 +673,7 @@ All scripts enforce LF line endings (\texttt{.gitattributes}) and are checked ag
       (5) Theorem~\ref{thm:families} on $K_n$ ($2 \le n \le 6$), $P_n$ ($2 \le n \le 7$), $K_{p,q}$ ($1 \le p \le q \le 4$, including $K_{4,4}$ with 224), $C_{2m}$ ($m = 2, 3, 4$), $C_{2m+1}$ ($m = 1, 2, 3$), $L_{c,\ell}$ ($c \in \{3,5\}$, $0 \le \ell \le 4$), 5 additional unicyclic non-bipartite graphs, and same-order balanced/unbalanced signed cycles $C_n$ ($3 \le n \le 6$). \\
     \midrule
     \texttt{verify/hp\_check.py} &
-      60-digit \texttt{mpmath} numerical checks (tolerance $10^{-50}$) on selected finite instances of $|\Gr(\Ical_{K_n})|/|\Gr(\Jcal_{K_n})| = 6n - 11$, adjacent parity cycle ratios ($m \in \{10, 50, 100\}$), same-order signed $C_{200}$ ratio, tadpole normalized ratios ($c \in \{3,5,7\}, \ell = 180$ and $c = \ell = 175$), and reference count $92$ (46 in $\F_2$) on $L_{3,1}$ (\texttt{HP\_ALL\_PASS}). \\
+      60-digit \texttt{mpmath} numerical checks: tolerance $10^{-50}$ on selected finite instances of $|\Gr(\Ical_{K_n})|/|\Gr(\Jcal_{K_n})| = 6n - 11$, exact adjacent-cycle ratio formulas ($m \in \{10, 50, 100\}$), same-order signed $C_{200}$ ratio, tadpole normalized ratios ($c \in \{3,5,7\}, \ell = 180$ and $c = \ell = 175$), and reference count $92$ (46 in $\F_2$) on $L_{3,1}$, plus tolerance $0.05$ on the finite-$m=100$ adjacent-cycle discrepancy from $8$ (\texttt{HP\_ALL\_PASS}). \\
     \midrule
     \texttt{tests/test\_verification.py} &
       7 \texttt{pytest -W error} checks, including 4 adversarial negative controls: odd walk $(0,2,0,1)$ on $K_3$ with reducible interior excluded from $\Gcal_{\succ_w}$, wrong-parity binomial excluded from $\Ical_{K_2}$, interior weight $w(\bar{t}_k)=2$ failing versus $w(\bar{t}_k)=3$ succeeding on both $P_3$ and $L_{3,1}$, and parity versus signed $K_4 - e$ degree separation ($4$ vs.\ $5$). \\
@@ -691,15 +692,15 @@ All scripts enforce LF line endings (\texttt{.gitattributes}) and are checked ag
     \toprule
     Lean~4 Declaration(s) & Mathematical Content & Axioms \\
     \midrule
-    \texttt{signedStep\_preserves\_vertexDegs},\\
+    \texttt{signedStep\_preserves\_vertexDegs},\newline
     \texttt{signedReach\_preserves\_vertexDegs} &
       All-length vertex-multidegree invariance of abstract signed swap chains (Theorem~\ref{thm:fibers} necessity). &
       $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-    \texttt{signedStep\_preserves\_x\_parity},\\
+    \texttt{signedStep\_preserves\_x\_parity},\newline
     \texttt{signedReach\_preserves\_x\_parity} &
       All-length total $x$-degree mod-$2$ invariance of abstract signed swap chains (Theorem~\ref{thm:fibers} necessity). &
       $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-    \texttt{balanced\_signedStep\_preserves\_switchedX},\\
+    \texttt{balanced\_signedStep\_preserves\_switchedX},\newline
     \texttt{balanced\_signedReach\_preserves\_switchedX} &
       All-length switched $x$-count invariance under an explicit balancing labeling (Theorem~\ref{thm:fibers} necessity). &
       $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
@@ -709,20 +710,20 @@ All scripts enforce LF line endings (\texttt{.gitattributes}) and are checked ag
     \texttt{universal\_weight\_123\_interior\_flip\_dominance} &
       All-length parity-constrained $\{1,2,3\}$-weight interior-flip strict dominance $w(b) \ge w(a) + 1$ (Proposition~\ref{prop:S-in-U}). &
       $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-    \texttt{universal\_weight\_123\_endpoint\_strict},\\
+    \texttt{universal\_weight\_123\_endpoint\_strict},\newline
     \texttt{weight\_2\_parity\_admissible\_tie} &
       All-$m$ strict endpoint gap $4 + m > 2 + m$ and parity-admissible $(r=1,s=1)$ zero-margin tie at $h=2$ (Remark~\ref{rem:sharp-weight}). &
       $\emptyset$ \\
-    \texttt{unicyclic\_signature\_count},\\
-    \texttt{complete\_graph\_graver\_formula},\\
-    \texttt{complete\_bipartite\_graver\_formula},\\
-    \texttt{geomSum2\_closed}, \texttt{pathGraverSum\_closed},\\
-    \texttt{tailCycleSum\_closed}, \texttt{even\_cycle\_graver\_formula},\\
-    \texttt{odd\_cycle\_graver\_formula},\\
+    \texttt{unicyclic\_signature\_count},\newline
+    \texttt{complete\_graph\_graver\_formula},\newline
+    \texttt{complete\_bipartite\_graver\_formula},\newline
+    \texttt{geomSum2\_closed}, \texttt{pathGraverSum\_closed},\newline
+    \texttt{tailCycleSum\_closed}, \texttt{even\_cycle\_graver\_formula},\newline
+    \texttt{odd\_cycle\_graver\_formula},\newline
     \texttt{lollipop\_six\_part\_sum\_formula} &
       All-$n$ / all-$m$ / all-$(p,q)$ / all-$(c,\ell)$ algebraic summation identities for all six families of Theorem~\ref{thm:families}. &
       $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ \\
-    15 \texttt{ref\_*} closed numerical evaluations\\
+    15 \texttt{ref\_*} closed numerical evaluations\newline
     (\texttt{ref\_paw4\_is\_92}, \dots, \texttt{ref\_P7\_is\_240}) &
       Exact arithmetic evaluations for 13 Table~\ref{tab:families} rows plus $L_{3,4}$ (1086) and $L_{5,1}$ (528). &
       $\emptyset$ \\

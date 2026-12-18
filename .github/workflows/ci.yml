@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Python dependencies
-        run: pip install sympy mpmath pytest
+        run: pip install sympy==1.14.0 mpmath==1.3.0 pytest==9.2.0
       - name: Verify SHA256SUMS
         run: sha256sum --check SHA256SUMS
       - name: Run zero-float exact algebraic verification

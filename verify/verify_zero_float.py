@@ -178,7 +178,7 @@ def verify_theorem1():
 
 
 # =============================================================================
-# 2. Minimal Signed-Path Signatures & Theorem 2 ({1,2,4}-Weight GB + Graver)
+# 2. Minimal Signed-Path Signatures & Theorem 7 ({1,2,3}-Weight GB + Graver)
 # =============================================================================
 def minimal_signed_path_signatures(n, signed_edges):
     """
